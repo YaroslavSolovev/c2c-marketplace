@@ -1,0 +1,7 @@
+{
+  "name": "@board/web",
+  "private": true,
+  "scripts": {"dev": "next dev", "build": "next build", "start": "next start"},
+  "dependencies": {"next": "^15.5.29", "react": "^19", "react-dom": "^19"},
+  "devDependencies": {"@types/react": "^19", "@types/react-dom": "^19", "@types/node": "^24", "typescript": "^5.9"}
+}
