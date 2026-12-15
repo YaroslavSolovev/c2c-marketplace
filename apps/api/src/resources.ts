@@ -79,3 +79,13 @@ resources.use("/listings", routes(listing, listing.partial(), {
   create: (data) => db.listing.create({ data, include }),
   update: (id, data) => db.listing.update({ where: { id }, data, include }),
 }));
+
+resources.get("/stats", async (_req, res) => {
+  const [listings, categories, cities] = await Promise.all([
+    db.listing.count(),
+    db.category.count(),
+    db.city.count(),
+  ]);
+
+  res.json({ listings, categories, cities });
+});
