@@ -1,0 +1,14 @@
+{
+  "name": "board-catalog",
+  "private": true,
+  "workspaces": [
+    "apps/*"
+  ],
+  "scripts": {
+    "dev:web": "npm run dev -w @board/web",
+    "dev:api": "npm run dev -w @board/api",
+    "build": "npm run build --workspaces",
+    "db:setup": "docker compose up -d --wait db && npm run db:migrate -w @board/api",
+    "db:generate": "npm run db:generate -w @board/api"
+  }
+}

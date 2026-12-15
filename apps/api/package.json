@@ -1,0 +1,25 @@
+{
+  "name": "@board/api",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "dev": "prisma generate && tsx watch src/server.ts",
+    "build": "prisma generate && tsc",
+    "start": "node dist/server.js",
+    "db:migrate": "prisma migrate deploy",
+    "db:generate": "prisma generate"
+  },
+  "dependencies": {
+    "express": "^5.2.1",
+    "@prisma/client": "6.19.3",
+    "zod": "^4",
+    "dotenv": "^17"
+  },
+  "devDependencies": {
+    "@types/express": "^5",
+    "@types/node": "^24",
+    "tsx": "^4",
+    "typescript": "^5.9",
+    "prisma": "6.19.3"
+  }
+}
