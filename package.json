@@ -9,6 +9,7 @@
     "dev:api": "npm run dev -w @board/api",
     "build": "npm run build --workspaces",
     "db:setup": "docker compose up -d --wait db && npm run db:migrate -w @board/api",
-    "db:generate": "npm run db:generate -w @board/api"
+    "db:generate": "npm run db:generate -w @board/api",
+    "db:seed": "npm run db:generate && npm run seed -w @board/api"
   }
 }

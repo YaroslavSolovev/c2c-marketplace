@@ -1,0 +1,28 @@
+import { notFound } from "next/navigation";
+
+export type Category = { id: number; name: string };
+export type City = { id: number; name: string; region: string };
+export type Listing = {
+  id: number;
+  title: string;
+  description: string;
+  priceRub: number;
+  category: Category;
+  city: City;
+};
+
+export async function getData<T>(path: string): Promise<T | null> {
+  const base = process.env.API_BASE_URL ?? "http://127.0.0.1:4000";
+  const response = await fetch(`${base}/api/${path}`, {
+    cache: "no-store",
+    signal: AbortSignal.timeout(5000),
+  }).catch(() => null);
+
+  if (response?.status === 404 && path.startsWith("listings/")) notFound();
+  if (!response?.ok) return null;
+  return response.json().catch(() => null);
+}
+
+export function price(rubles: number) {
+  return rubles === 0 ? "Бесплатно" : rubles.toLocaleString("ru-RU") + " ₽";
+}
