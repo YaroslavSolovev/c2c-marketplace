@@ -25,6 +25,8 @@ model Listing {
   title       String
   description String
   priceRub    Int
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
   categoryId  Int
   cityId      Int
   category    Category @relation(fields: [categoryId], references: [id])

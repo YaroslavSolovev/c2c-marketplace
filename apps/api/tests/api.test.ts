@@ -1,0 +1,120 @@
+import "dotenv/config";
+import { execFileSync } from "node:child_process";
+import { randomUUID } from "node:crypto";
+import request from "supertest";
+import { afterAll, beforeAll, expect, it, vi } from "vitest";
+
+// Only this run owns this schema. Never clear the developer's tables.
+const schema = "test_" + randomUUID().replaceAll("-", "");
+const url = new URL(process.env.DATABASE_URL!);
+url.searchParams.set("schema", schema);
+vi.stubEnv("DATABASE_URL", url.href);
+const { app } = await import("../src/app.js");
+const { db } = await import("../src/db.js");
+const api = request(app);
+const path = "/api/listings";
+
+beforeAll(async () => {
+  execFileSync("prisma", ["migrate", "deploy"], {
+    env: { ...process.env, DATABASE_URL: url.href },
+  });
+  await db.category.createMany({ data: [{ name: "Спорт" }, { name: "Другое" }] });
+  await db.city.createMany({ data: [
+    { name: "Пермь", region: "Пермский край" }, { name: "Тверь", region: "Тверская область" },
+  ] });
+  const base = { categoryId: 1, cityId: 1, description: "Как новый", title: "Велосипед",
+    priceRub: 1000, createdAt: new Date("2025-01-01") };
+  await db.listing.createMany({ data: [
+    { ...base, title: "Городской ВЕЛОСИПЕД", createdAt: new Date("2026-01-01") },
+    { ...base, priceRub: 20000 },
+    { ...base, categoryId: 2 },
+    { ...base, cityId: 2 },
+    { ...base, priceRub: 0 },
+    { ...base, title: "Насос 100%_A" },
+    { ...base, priceRub: 20001 },
+  ] });
+}, 30000);
+
+afterAll(async () => {
+  await db.$executeRawUnsafe(`DROP SCHEMA IF EXISTS "${schema}" CASCADE`);
+  await db.$disconnect();
+  vi.unstubAllEnvs();
+});
+
+const ids = (rows: { id: number }[]) => rows.map(row => row.id);
+const filters = { search: " веЛоСипед ", categoryId: 1, cityId: 1, minPrice: 1000, maxPrice: 20000 };
+
+it("preserves the array, default order and relations", async () => {
+  const { body } = await api.get(path).expect(200);
+  expect(ids(body)).toEqual([7, 6, 5, 4, 3, 2, 1]);
+  expect(body[0]).toMatchObject({ category: { name: "Спорт" }, city: { name: "Пермь" } });
+});
+
+it("combines all filters with inclusive prices and case-insensitive substring search", async () => {
+  expect(ids((await api.get(path).query(filters).expect(200)).body)).toEqual([2, 1]);
+  expect(ids((await api.get(path).query({ maxPrice: 0 })).body)).toEqual([5]);
+  expect(ids((await api.get(path).query({ search: "%_" })).body)).toEqual([6]);
+});
+
+it.each([
+  ["price_asc", [5, 6, 4, 3, 1, 2, 7]],
+  ["price_desc", [7, 2, 6, 4, 3, 1, 5]],
+  ["newest", [1, 7, 6, 5, 4, 3, 2]],
+] as const)("sorts by %s with deterministic ties", async (sort, expected) => {
+  expect(ids((await api.get(path).query({ sort })).body)).toEqual(expected);
+});
+
+it("counts filtered rows before pagination", async () => {
+  const { body } = await api.get(path).query({ ...filters, sort: "price_asc", page: 2, limit: 1 });
+  expect(body).toMatchObject({ total: 2, page: 2, limit: 1, totalPages: 2 });
+  expect(ids(body.items)).toEqual([2]);
+});
+
+it("defaults missing pagination fields and handles empty pages", async () => {
+  expect((await api.get(path).query({ limit: 3 })).body).toMatchObject({ page: 1, totalPages: 3 });
+  expect((await api.get(path).query({ page: 2 })).body).toEqual({
+    page: 2, limit: 12, total: 7, totalPages: 1, items: [],
+  });
+  expect((await api.get(path).query({ cityId: 99, page: 1 })).body).toMatchObject({
+    total: 0, totalPages: 0, items: [],
+  });
+});
+
+it.each(["categoryId=0", "cityId=-1", "cityId=2147483648", "categoryId=abc", "minPrice=",
+  "minPrice=-1", "maxPrice=1.5", "minPrice=3&maxPrice=2", "search=%20", "sort=old",
+  "page=0", "limit=101", "limit=1&limit=2", "page=2147483647&limit=12", "foo=1",
+])("rejects %s", async query => {
+  const { body } = await api.get(path + "?" + query).expect(400);
+  expect(body.errors[0].field).toBeTruthy();
+});
+
+it("keeps health, stats, directories and listing writes compatible", async ({ onTestFinished }) => {
+  onTestFinished(async () => {
+    await db.listing.deleteMany({ where: { id: { gt: 7 } } });
+    await db.city.deleteMany({ where: { id: { gt: 2 } } });
+    await db.category.deleteMany({ where: { id: { gt: 2 } } });
+  });
+  await api.get("/api/health").expect(200, { status: "ok" });
+  await api.get("/api/stats").expect(200, { listings: 7, cities: 2, categories: 2 });
+  for (const [resource, input] of [
+    ["categories", { name: "Книги" }], ["cities", { name: "Казань", region: "Татарстан" }],
+  ] as const) {
+    const route = "/api/" + resource;
+    const { body } = await api.post(route).send(input).expect(201);
+    await api.get(route + "/" + body.id).expect(200, body);
+    await api.patch(route + "/" + body.id).send({ name: "Новое" }).expect(200);
+    expect((await api.get(route)).body[0]).toMatchObject({ id: body.id, name: "Новое" });
+  }
+  const input = { title: "Стол", description: "Дуб", categoryId: 1, cityId: 1, priceRub: 300 };
+  await api.post(path).send({ ...input, cityId: 999 }).expect(400);
+  const { body } = await api.post(path).send(input).expect(201);
+  const detail = path + "/" + body.id;
+  await api.get(detail).expect(200, body);
+  await api.patch(detail).send({}).expect(400);
+  const updated = (await api.patch(detail).send({ priceRub: 400 }).expect(200)).body;
+  expect(updated).toMatchObject({ ...input, priceRub: 400, createdAt: body.createdAt });
+  expect(Date.parse(updated.updatedAt)).toBeGreaterThan(Date.parse(body.updatedAt));
+  await api.get(detail).expect(200, updated);
+  await api.get(path + "/abc").expect(400);
+  await api.get(path + "/999").expect(404);
+});
