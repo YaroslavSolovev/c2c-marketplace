@@ -37,6 +37,7 @@ const orderings = {
 export async function listListings(query: unknown) {
   const { search, categoryId, cityId, minPrice, maxPrice, sort, page, limit, feed } = listingQuery.parse(query);
   const where: Prisma.ListingWhereInput = {
+    deletedAt: null,
     categoryId,
     cityId,
     priceRub: { gte: minPrice, lte: maxPrice },

@@ -5,6 +5,7 @@ import { Pencil, Plus } from "lucide-react";
 import { getData, price, type Category, type City, type Listing } from "../../../lib/api";
 import { ApiError } from "../../states";
 import CityDirectory from "../../CityDirectory";
+import DeleteListing from "../DeleteListing";
 import RecordForm from "../RecordForm";
 import styles from "../editor.module.css";
 
@@ -59,6 +60,7 @@ export default async function Records({ params, searchParams }: Props) {
                   {"title" in item && <p>{price(item.priceRub)} · {item.category.name} · {item.city.name}</p>}
                 </div>
                 <Link href={path + "?edit=" + item.id}><Pencil size={16} />Редактировать</Link>
+                {"title" in item && <DeleteListing id={item.id} title={item.title} />}
               </li>
             ))}
           </ul>)}

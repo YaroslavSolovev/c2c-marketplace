@@ -7,7 +7,7 @@ export const chats = Router();
 chats.use(requireUser);
 
 const person = { select: { name: true } };
-const product = { select: { id: true, title: true, photoId: true, isDemo: true, ownerId: true, owner: person } };
+const product = { select: { id: true, title: true, deletedAt: true, photoId: true, isDemo: true, ownerId: true, owner: person } };
 const number = z.string().regex(/^[1-9]\d*$/).transform(Number).pipe(z.int32());
 const params = z.object({ listingId: number, buyerId: number });
 const message = z.strictObject({ text: z.string().trim().min(1).max(2000).regex(/^[^\0]*$/) });
@@ -33,8 +33,8 @@ chats.use(thread, async (req, res, next) => {
   const listing = await db.listing.findUniqueOrThrow({ where: { id: listingId }, ...product });
   if (!listing.ownerId || listing.ownerId === buyerId) return res.sendStatus(400);
   const key = { listingId, buyerId };
-  if (userId !== buyerId) {
-    if (userId !== listing.ownerId) return res.sendStatus(403);
+  if (userId !== buyerId && userId !== listing.ownerId) return res.sendStatus(403);
+  if (userId !== buyerId || listing.deletedAt) {
     await db.chat.findUniqueOrThrow({ where: { listingId_buyerId: key }, select: { id: true } });
   }
   res.locals.key = key;

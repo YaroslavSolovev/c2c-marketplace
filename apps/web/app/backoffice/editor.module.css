@@ -59,3 +59,18 @@
 .form :global(.region) { margin-top: 6px; }
 .form label { gap: 8px; }
 .form { box-shadow: 0 10px 40px #1a284308; }
+
+.deleteButton {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 40px;
+  padding: 0 8px;
+  border-radius: 8px;
+  background: transparent;
+  color: #b42318;
+  font-size: 14px;
+}
+.deleteButton:hover { background: #fff1f0; }
+.deleteButton:disabled { opacity: .6; cursor: wait; }
+.list .error { width: 100%; }

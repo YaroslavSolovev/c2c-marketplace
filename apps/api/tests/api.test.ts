@@ -227,3 +227,35 @@ it("keeps each buyer's chat private and lets the seller reply", async () => {
   expect((await api.get(base).set(seller.headers)).body).toHaveLength(2);
   expect((await api.get(base).set(buyer.headers)).body).toHaveLength(1);
 });
+
+it("allows only admins to remove listings and keeps existing conversations", async () => {
+  async function register(name: string) {
+    const { body } = await api.post("/api/auth/register")
+      .send({ name, email: name + "@example.test", password: "example-pass" }).expect(201);
+    return { id: body.user.id, headers: { Authorization: "Bearer " + body.token } };
+  }
+  const admin = await register("moderator");
+  const buyer = await register("reader");
+  const seller = await register("owner");
+  await db.user.update({ where: { id: admin.id }, data: { role: "ADMIN" } });
+  const { body } = await api.post("/api/me/listings").set(seller.headers)
+    .send({ title: "Кресло", description: "Новое", priceRub: 500, categoryId: 1, cityId: 1 }).expect(201);
+  const detail = path + "/" + body.id;
+  const chat = "/api/chats/" + body.id + "/";
+  const question = { text: "Можно забрать сегодня?" };
+  await api.post(chat + buyer.id).set(buyer.headers).send(question).expect(201);
+  await api.put("/api/me/favorites/" + body.id).set(buyer.headers).expect(204);
+  await api.delete(detail).expect(401);
+  await api.delete(detail).set(seller.headers).expect(403);
+  await api.delete(path + "/abc").set(admin.headers).expect(400);
+  await api.delete(detail).set(admin.headers).expect(204);
+  await api.delete(detail).set(admin.headers).expect(404);
+  await api.get(detail).expect(404);
+  expect(ids((await api.get(path)).body)).not.toContain(body.id);
+  await api.get("/api/me/listings").set(seller.headers).expect(200, []);
+  await api.patch("/api/me/listings/" + body.id).set(seller.headers).send({ priceRub: 10 }).expect(404);
+  await api.get("/api/me/favorites").set(buyer.headers).expect(200, []);
+  await api.post(chat + admin.id).set(admin.headers).send(question).expect(404);
+  const history = await api.get(chat + buyer.id).set(buyer.headers).expect(200);
+  expect(history.body.messages).toMatchObject([question]);
+});

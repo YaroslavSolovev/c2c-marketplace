@@ -86,7 +86,7 @@ auth.post("/login", async (req, res) => {
 
 auth.get("/me", requireUser, async (_req, res) => {
   const user = res.locals.user;
-  const rows = await db.favorite.findMany({ where: { userId: user.id }, select: { listingId: true } });
+  const rows = await db.favorite.findMany({ where: { userId: user.id, listing: { deletedAt: null } }, select: { listingId: true } });
   res.json({ ...user, favoriteIds: rows.map(row => row.listingId) });
 });
 

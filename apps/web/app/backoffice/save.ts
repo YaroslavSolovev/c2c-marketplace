@@ -1,5 +1,6 @@
 "use server";
 
+import { revalidatePath } from "next/cache";
 import { authHeaders } from "../../lib/session";
 
 export async function saveRecord(section: string, id: number | undefined, form: FormData) {
@@ -52,4 +53,19 @@ export async function saveRecord(section: string, id: number | undefined, form: 
     return "Проверьте поля формы. Текст не может состоять только из пробелов.";
   }
   return "Ошибка сервера. Попробуйте сохранить ещё раз.";
+}
+
+export async function deleteListing(id: number) {
+  if (!Number.isSafeInteger(id) || id < 1) return "Некорректный номер объявления.";
+  const base = process.env.API_BASE_URL ?? "http://127.0.0.1:4000";
+  const response = await fetch(`${base}/api/listings/${id}`, {
+    method: "DELETE",
+    headers: await authHeaders(),
+    signal: AbortSignal.timeout(8000),
+  });
+
+  if (response.status === 401 || response.status === 403) return "Войдите как администратор.";
+  if (!response.ok && response.status !== 404) return "Не удалось удалить объявление.";
+  revalidatePath("/", "layout");
+  return null;
 }

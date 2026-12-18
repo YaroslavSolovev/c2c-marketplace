@@ -9,7 +9,7 @@ import styles from "./chat.module.css";
 type Chat = {
   buyerId: number;
   buyer?: { name: string };
-  listing: { id: number; title: string; isDemo: boolean; photoId: string | null; owner: { name: string } | null };
+  listing: { id: number; title: string; deletedAt: string | null; isDemo: boolean; photoId: string | null; owner: { name: string } | null };
   messages: Message[];
 };
 
@@ -39,10 +39,10 @@ export default async function Chats({ searchParams }: Props) {
         {chats.map(({ listing, buyer, buyerId, messages }) => (
           <Link className={styles.row} key={listing.id + "-" + buyerId}
             href={`/chats?listing=${listing.id}&buyer=${buyerId}`}>
-            {listing.photoId && <img src={"/photos/" + listing.photoId} alt="" />}
+            {!listing.deletedAt && listing.photoId && <img src={"/photos/" + listing.photoId} alt="" />}
             <div>
               <strong>{buyerId === user.id ? listing.owner?.name : buyer?.name}</strong>
-              <div>{listing.title}</div>
+              <div>{listing.title}{listing.deletedAt && " · Объявление удалено"}</div>
               <p>{messages[0]?.text}</p>
             </div>
           </Link>
@@ -58,13 +58,20 @@ export default async function Chats({ searchParams }: Props) {
   return (
     <section className={styles.panel} key={listing + "-" + buyerId}>
       <Link href="/chats">Все сообщения</Link>
-      <Link className={styles.row} href={"/listings/" + listing}>
+      {chat.listing.deletedAt ? (
+        <div className={styles.row}>
+          <div>
+            <strong>{seller ? chat.buyer?.name : chat.listing.owner?.name}</strong>
+            <div>{chat.listing.title} · Объявление удалено</div>
+          </div>
+        </div>
+      ) : <Link className={styles.row} href={"/listings/" + listing}>
         {chat.listing.photoId && <img src={"/photos/" + chat.listing.photoId} alt="" />}
         <div>
           <strong>{seller ? chat.buyer?.name : chat.listing.owner?.name}</strong>
           <div>{chat.listing.title}</div>
         </div>
-      </Link>
+      </Link>}
       {chat.listing.isDemo && <small>Демочат. Не отправляйте личные данные или деньги.</small>}
       <Conversation initial={chat.messages} userId={user.id} listingId={Number(listing)} buyerId={buyerId} />
     </section>

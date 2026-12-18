@@ -32,6 +32,7 @@ model Listing {
   photoId     String?  @unique @db.Uuid
   createdAt   DateTime @default(now())
   updatedAt   DateTime @updatedAt
+  deletedAt   DateTime?
   chats       Chat[]
   ownerId     Int?
   owner       User?      @relation(fields: [ownerId], references: [id], onDelete: SetNull)
