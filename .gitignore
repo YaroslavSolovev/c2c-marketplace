@@ -6,3 +6,6 @@ dist/
 .env.local
 .DS_Store
 *.md
+
+.demo-logins.txt
+next-env.d.ts

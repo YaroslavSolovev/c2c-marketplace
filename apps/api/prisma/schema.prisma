@@ -24,6 +24,7 @@ model Listing {
   id          Int      @id @default(autoincrement())
   title       String
   description String
+  isDemo      Boolean  @default(false)
   condition   String?
   meeting     String?
   priceRub    Int

@@ -7,7 +7,7 @@ export const chats = Router();
 chats.use(requireUser);
 
 const person = { select: { name: true } };
-const product = { select: { id: true, title: true, photoId: true, ownerId: true, owner: person } };
+const product = { select: { id: true, title: true, photoId: true, isDemo: true, ownerId: true, owner: person } };
 const number = z.string().regex(/^[1-9]\d*$/).transform(Number).pipe(z.int32());
 const params = z.object({ listingId: number, buyerId: number });
 const message = z.strictObject({ text: z.string().trim().min(1).max(2000).regex(/^[^\0]*$/) });

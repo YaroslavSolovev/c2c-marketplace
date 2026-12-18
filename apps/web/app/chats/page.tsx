@@ -9,7 +9,7 @@ import styles from "./chat.module.css";
 type Chat = {
   buyerId: number;
   buyer?: { name: string };
-  listing: { id: number; title: string; photoId: string | null; owner: { name: string } | null };
+  listing: { id: number; title: string; isDemo: boolean; photoId: string | null; owner: { name: string } | null };
   messages: Message[];
 };
 
@@ -65,6 +65,7 @@ export default async function Chats({ searchParams }: Props) {
           <div>{chat.listing.title}</div>
         </div>
       </Link>
+      {chat.listing.isDemo && <small>Демочат. Не отправляйте личные данные или деньги.</small>}
       <Conversation initial={chat.messages} userId={user.id} listingId={Number(listing)} buyerId={buyerId} />
     </section>
   );
