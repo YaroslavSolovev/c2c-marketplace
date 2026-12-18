@@ -52,6 +52,12 @@ export default async function Catalog({ searchParams }: { searchParams: Promise<
   if (!categories || !cities || (!results && !priceError)) return <ApiError />;
   const filtered = query || category || city || minPrice || maxPrice;
 
+  const summary = [
+    categories.find(c => String(c.id) === category)?.name,
+    minPrice && "от " + minPrice + " ₽",
+    maxPrice && "до " + maxPrice + " ₽",
+  ].filter(Boolean).join(" · ");
+
   return (
     <form className="catalog" method="get" action="/listings" key={filters.toString()}>
       <div className="searchBar">
@@ -63,14 +69,17 @@ export default async function Catalog({ searchParams }: { searchParams: Promise<
       </div>
       <div className="catalogHeading">
         <h1>{filtered ? "Результаты поиска" : "Все объявления"} {results && <small>{results.total}</small>}</h1>
+        <label className="toggle">
+          <SlidersHorizontal size={17} /> Фильтры
+          <input type="checkbox" aria-controls="filters" defaultChecked={Boolean(priceError)} />
+        </label>
         <Sort value={sort} />
       </div>
+      {summary && !priceError && (
+        <div className="applied">{summary}<Link href="/listings">Сбросить всё</Link></div>
+      )}
       <div className="catalogBody">
-        <aside>
-          <label className="toggle">
-            <SlidersHorizontal size={17} /> Фильтры
-            <input type="checkbox" defaultChecked={Boolean(category || minPrice || maxPrice)} />
-          </label>
+        <aside id="filters">
           <div className="filterTitle"><SlidersHorizontal size={18} />Фильтры</div>
           <fieldset>
             <legend>Категория</legend>
@@ -85,12 +94,12 @@ export default async function Catalog({ searchParams }: { searchParams: Promise<
               <input type="number" name="minPrice" min="0" max="2147483647" placeholder="От" aria-label="Цена от" defaultValue={minPrice} />
               <input type="number" name="maxPrice" min="0" max="2147483647" placeholder="До" aria-label="Цена до" defaultValue={maxPrice} />
             </div>
+            {priceError && <p role="alert">{priceError}</p>}
           </fieldset>
           <button className="apply">Применить</button>
           {(filtered || sort !== "newest") && <Link className="reset" href="/listings">Сбросить фильтры</Link>}
         </aside>
         <section>
-          {priceError && <p role="alert">{priceError}</p>}
           {results && !results.total && (
             <div className="empty">
               <Search size={32} />

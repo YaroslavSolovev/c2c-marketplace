@@ -13,7 +13,7 @@ export default function ListingCard({ item, onNavigate }: { item: Listing; onNav
           : <div className="cover placeholder"><ImageIcon size={34} />Без фото</div>}
         <strong>{price(item.priceRub)}</strong>
         <h3>{item.title}</h3>
-        <div className="location"><MapPin size={15} />{item.city.name}<span>·</span>{item.category.name}</div>
+        <div className="location"><MapPin size={15} /><span>{item.city.name}</span><span>{item.category.name}</span></div>
       </Link>
       <FavoriteButton id={item.id} ownerId={item.ownerId} />
     </div>

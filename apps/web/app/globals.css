@@ -78,7 +78,7 @@ aside input[type=radio] { margin: 0; width: 17px; height: 17px; accent-color: va
 strong { font-size: 23px; letter-spacing: -.045em; color: var(--ink); }
 h3 { font-weight: 550; font-size: 17px; line-height: 1.35; letter-spacing: -.02em; margin: 5px 0 9px; }
 .location { font-size: 13px; color: var(--muted); gap: 5px; flex-wrap: wrap; }
-.location span { margin: 0 2px; }
+.location span + span { border-left: 1px solid #bec3cf; padding-left: 6px; }
 .feedStatus {
   justify-content: center;
   flex-wrap: wrap;
@@ -124,10 +124,8 @@ dialog::backdrop { background: #10193570; }
   .menu { gap: 16px; }
 }
 @media(max-width: 830px) {
-  nav { height: auto; flex-wrap: wrap; padding: 14px 0; gap: 15px; }
   .brand { font-size: clamp(18px, 5.6vw, 24px); letter-spacing: -.9px; }
   .editor { padding: 10px; gap: 6px; font-size: 13px; }
-  .menu { order: 3; width: 100%; justify-content: space-between; }
   .menu a { font-size: 14px; }
   main { padding-top: 20px; }
   .searchBar { flex-wrap: wrap; padding: 7px; gap: 6px; }
@@ -147,20 +145,27 @@ dialog::backdrop { background: #10193570; }
   .listing { grid-template-columns: 1fr; gap: 20px; }
 }
 
-.toggle { display: none; }
-@media(max-width: 760px) {
-  .toggle { display: flex; margin: 0; padding: 0; font-weight: 600; }
-  .toggle input {
-    appearance: none;
-    width: 10px;
-    height: 10px;
-    margin: 0 6px 4px auto;
-    border: solid var(--ink);
-    border-width: 0 2px 2px 0;
-    transform: rotate(45deg);
-  }
-  .toggle input:checked { transform: rotate(225deg); margin-bottom: -4px; }
-  .filterTitle, aside:has(.toggle input:not(:checked)) > :not(.toggle) { display: none; }
+.toggle, .applied { display: none; }
+@media (max-width: 830px) {
+  .catalog .catalogHeading h1 { width: 100%; font-size: 23px; }
+  .catalog .catalogHeading { margin-top: 16px; }
+  .toggle, .sort { background: var(--soft); border-radius: 10px; height: 40px; padding: 0 10px; font-size: 14px; }
+  .toggle { display: flex; align-items: center; gap: 6px; cursor: pointer; position: relative; }
+  .toggle input { position: absolute; inset: 0; opacity: 0; cursor: pointer; width: 100%; margin: 0; }
+  .toggle:focus-within { outline: 2px solid var(--blue); }
+  .toggle:has(:checked) { background: #e3ebff; color: var(--blue); }
+  .sort svg { display: none; }
+  .catalog:has(.toggle input:not(:checked)) aside { display: none; }
+  .applied { display: flex; justify-content: space-between; gap: 8px; margin-bottom: 14px; font-size: 13px; }
+  .applied a { white-space: nowrap; }
+  .location { display: grid; grid-template-columns: auto 1fr; gap: 3px; }
+  .location span + span { grid-column: 2; border: 0; padding: 0; }
+  .fullPhoto { max-height: 36dvh; }
+  .details h1 { font-size: 23px; margin: 8px 0 12px; }
+  .details strong { font-size: 25px; }
+}
+@media (max-width: 360px) {
+  .toggle, .sort { font-size: 13px; padding: 0 6px; }
 }
 
 .account { margin-left: auto; display: flex; align-items: center; gap: 16px; font-size: 15px; }
@@ -181,19 +186,6 @@ dialog::backdrop { background: #10193570; }
 .authCard input { width: 100%; padding: 12px; font-size: 16px; border-radius: 10px; border: 1px solid #bec3cf; }
 .authCard p { text-align: center; font-size: 14px; }
 .authCard button:disabled { opacity: .6; cursor: wait; }
-@media (max-width: 940px) {
-  nav { height: auto; flex-wrap: wrap; gap: 16px; padding: 14px 0; }
-  .menu { order: 3; width: 100%; justify-content: space-between; }
-}
-@media (max-width: 520px) {
-  .account { gap: 9px; font-size: 13px; }
-  .account a { font-size: 13px; }
-  .account .editor { padding: 9px 7px; }
-  .username { max-width: 90px; }
-  .brand { font-size: 19px; }
-  nav { column-gap: 6px; }
-}
-
 .accountLink, .heart, .profileHeading, .profileHeading .primary, .listingActions {
   display: flex;
   align-items: center;
@@ -227,15 +219,22 @@ dialog::backdrop { background: #10193570; }
   .account .username { max-width: 85px; }
   nav { gap: 20px; }
 }
+@media (max-width: 1040px) {
+  nav { height: auto; flex-wrap: wrap; gap: 8px; padding: 8px 0 12px; }
+  .menu { order: 3; width: 100%; justify-content: space-between; }
+}
 @media (max-width: 650px) {
   .account .username { display: none; }
-  .account { gap: 10px; }
+  .account { gap: 10px; font-size: 13px; }
+  .account a { font-size: 13px; }
+  .account .editor { padding: 8px 6px; }
+  .brand { font-size: clamp(16px,4.6vw,22px); }
   .profileHeading { padding: 16px; }
   .listingCard .heart { top: 6px; right: 6px; width: 32px; height: 32px; }
 }
-@media (max-width: 390px) {
-  .account { width: 100%; justify-content: flex-end; }
-  .account a:first-child { margin-right: auto; }
+@media (max-width: 360px) {
+  .account { gap: 7px; }
+  .account a[href="/register"] { display: none; }
 }
 
 .sellerBox, .sellerIdentity, .contactSeller { display: flex; align-items: center; gap: 12px; }
