@@ -1,5 +1,7 @@
 "use server";
 
+import { authHeaders } from "../../lib/session";
+
 export async function saveRecord(section: string, id: number | undefined, form: FormData) {
   if (!["listings", "categories", "cities"].includes(section)) {
     throw new Error("Неизвестный раздел");
@@ -31,12 +33,13 @@ export async function saveRecord(section: string, id: number | undefined, form: 
   const url = `${base}/api/${section}` + (id ? "/" + id : "");
   const response = await fetch(url, {
     method: id ? "PATCH" : "POST",
-    headers: { "Content-Type": "application/json" },
+    headers: { ...await authHeaders(), "Content-Type": "application/json" },
     body: JSON.stringify(body),
     signal: AbortSignal.timeout(8000),
   });
 
   if (response.ok) return null;
+  if (response.status === 401 || response.status === 403) return "Войдите как администратор.";
   if (response.status === 404) return "Запись не найдена. Вернитесь к списку.";
   if (response.status === 400) {
     const { errors } = await response.json();

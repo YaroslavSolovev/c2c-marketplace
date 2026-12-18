@@ -3,6 +3,7 @@
   "private": true,
   "type": "module",
   "scripts": {
+    "admin": "tsx src/admin.ts",
     "dev": "prisma generate && tsx watch src/server.ts",
     "build": "prisma generate && tsc",
     "start": "node dist/server.js",

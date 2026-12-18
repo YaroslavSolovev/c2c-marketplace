@@ -12,9 +12,10 @@ export type Listing = {
   city: City;
 };
 
-export async function getData<T>(path: string): Promise<T | null> {
+export async function getData<T>(path: string, headers?: HeadersInit): Promise<T | null> {
   const base = process.env.API_BASE_URL ?? "http://127.0.0.1:4000";
   const response = await fetch(`${base}/api/${path}`, {
+    headers,
     cache: "no-store",
     signal: AbortSignal.timeout(5000),
   }).catch(() => null);

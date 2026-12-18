@@ -94,27 +94,53 @@ it("keeps health, stats, directories and listing writes compatible", async ({ on
     await db.city.deleteMany({ where: { id: { gt: 2 } } });
     await db.category.deleteMany({ where: { id: { gt: 2 } } });
   });
+  const login = { email: "editor@example.test", password: "example-pass" };
+  await api.post("/api/auth/register").send({ ...login, name: "Редактор" }).expect(201);
+  await db.user.update({ where: { email: login.email }, data: { role: "ADMIN" } });
+  const result = await api.post("/api/auth/login").send(login).expect(200);
+  const headers = { Authorization: "Bearer " + result.body.token };
   await api.get("/api/health").expect(200, { status: "ok" });
-  await api.get("/api/stats").expect(200, { listings: 7, cities: 2, categories: 2 });
+  await api.get("/api/stats").set(headers).expect(200, { listings: 7, cities: 2, categories: 2 });
   for (const [resource, input] of [
     ["categories", { name: "Книги" }], ["cities", { name: "Казань", region: "Татарстан" }],
   ] as const) {
     const route = "/api/" + resource;
-    const { body } = await api.post(route).send(input).expect(201);
+    const { body } = await api.post(route).set(headers).send(input).expect(201);
     await api.get(route + "/" + body.id).expect(200, body);
-    await api.patch(route + "/" + body.id).send({ name: "Новое" }).expect(200);
+    await api.patch(route + "/" + body.id).set(headers).send({ name: "Новое" }).expect(200);
     expect((await api.get(route)).body[0]).toMatchObject({ id: body.id, name: "Новое" });
   }
   const input = { title: "Стол", description: "Дуб", categoryId: 1, cityId: 1, priceRub: 300 };
-  await api.post(path).send({ ...input, cityId: 999 }).expect(400);
-  const { body } = await api.post(path).send(input).expect(201);
+  await api.post(path).set(headers).send({ ...input, cityId: 999 }).expect(400);
+  const { body } = await api.post(path).set(headers).send(input).expect(201);
   const detail = path + "/" + body.id;
   await api.get(detail).expect(200, body);
-  await api.patch(detail).send({}).expect(400);
-  const updated = (await api.patch(detail).send({ priceRub: 400 }).expect(200)).body;
+  await api.patch(detail).set(headers).send({}).expect(400);
+  const updated = (await api.patch(detail).set(headers).send({ priceRub: 400 }).expect(200)).body;
   expect(updated).toMatchObject({ ...input, priceRub: 400, createdAt: body.createdAt });
   expect(Date.parse(updated.updatedAt)).toBeGreaterThan(Date.parse(body.updatedAt));
   await api.get(detail).expect(200, updated);
   await api.get(path + "/abc").expect(400);
   await api.get(path + "/999").expect(404);
+});
+
+it("keeps admin routes private and invalidates sessions on logout", async () => {
+  const account = { email: "Test@example.org", password: "test-password", name: "Аня" };
+  await api.post("/api/auth/register").send({ ...account, role: "ADMIN" }).expect(400);
+  const { body } = await api.post("/api/auth/register").send(account).expect(201);
+  expect(body.user).toEqual({ id: expect.any(Number), name: "Аня", email: "test@example.org", role: "USER" });
+  await api.post("/api/auth/register").send({ ...account, email: "test@example.org" }).expect(409);
+  await api.post("/api/auth/login").send({ email: account.email, password: "wrong-pass" }).expect(401);
+  const headers = { Authorization: "Bearer " + body.token };
+  await api.get("/api/auth/me").set(headers).expect(200, body.user);
+  await api.get("/api/stats").expect(401);
+  await api.get("/api/stats").set(headers).expect(403);
+  for (const route of ["/api/listings", "/api/cities", "/api/categories"]) {
+    await api.post(route).send({}).expect(401);
+    await api.patch(route + "/1").send({}).expect(401);
+    await api.post(route).set(headers).send({}).expect(403);
+    await api.patch(route + "/1").set(headers).send({}).expect(403);
+  }
+  await api.post("/api/auth/logout").set(headers).expect(204);
+  await api.get("/api/auth/me").set(headers).expect(401);
 });

@@ -1,3 +1,4 @@
+import { requireAdmin, authHeaders } from "../../lib/session";
 import Link from "next/link";
 import { getData } from "../../lib/api";
 import { ApiError } from "../states";
@@ -9,7 +10,8 @@ type Stats = {
 };
 
 export default async function Backoffice() {
-  const stats = await getData<Stats>("stats");
+  await requireAdmin();
+  const stats = await getData<Stats>("stats", await authHeaders());
 
   return (
     <>

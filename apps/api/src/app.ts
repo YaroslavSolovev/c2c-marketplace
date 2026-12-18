@@ -2,6 +2,7 @@ import "dotenv/config";
 import express, { type ErrorRequestHandler } from "express";
 import { Prisma } from "@prisma/client";
 import { ZodError } from "zod";
+import { auth } from "./auth.js";
 import { resources } from "./resources.js";
 
 export const app = express();
@@ -11,6 +12,7 @@ app.use(express.json());
 app.get("/api/health", (_request, response) => {
   response.json({ status: "ok" });
 });
+app.use("/api/auth", auth);
 app.use("/api", resources);
 app.use((_req, res) => {
   res.status(404).json({ message: "Маршрут не найден." });

@@ -1,3 +1,4 @@
+import { requireAdmin } from "./auth.js";
 import { Router } from "express";
 import { z } from "zod";
 import { photoFields } from "./photo.js";
@@ -42,11 +43,11 @@ function routes<T extends object>(
   router.get("/:id", async (_req, res) => {
     res.json(await resource.get(res.locals.id));
   });
-  router.post("/", async (req, res) => {
+  router.post("/", requireAdmin, async (req, res) => {
     const data = schema.parse(req.body);
     res.status(201).json(await resource.create(data));
   });
-  router.patch("/:id", async (req, res) => {
+  router.patch("/:id", requireAdmin, async (req, res) => {
     const data = patch.parse(req.body);
     if (!Object.keys(data).length) {
       res.status(400).json({ message: "Укажите хотя бы одно поле." });
@@ -97,7 +98,7 @@ resources.get("/photos/:id", async (req, res) => {
   res.type("image/webp").send(Buffer.from(item.photo));
 });
 
-resources.get("/stats", async (_req, res) => {
+resources.get("/stats", requireAdmin, async (_req, res) => {
   const [listings, categories, cities] = await Promise.all([
     db.listing.count(),
     db.category.count(),

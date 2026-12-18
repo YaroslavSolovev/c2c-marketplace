@@ -1,3 +1,4 @@
+import { requireAdmin } from "../../../lib/session";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { Pencil, Plus } from "lucide-react";
@@ -14,6 +15,7 @@ type Props = {
 const titles = { listings: "Объявления", categories: "Категории", cities: "Города" };
 
 export default async function Records({ params, searchParams }: Props) {
+  await requireAdmin();
   const { section } = await params;
   if (section !== "listings" && section !== "categories" && section !== "cities") notFound();
 
