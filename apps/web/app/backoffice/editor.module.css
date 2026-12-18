@@ -50,3 +50,7 @@
 }
 .success { color: #186038; }
 .error { color: #a32521; }
+
+.preview { max-width: 100%; width: 280px; max-height: 220px; object-fit: contain; }
+.form .remove { display: flex; align-items: center; }
+.remove input { width: 18px; min-height: 18px; }

@@ -135,3 +135,7 @@ article p { margin-top: 12px; white-space: pre-wrap; max-width: min(100%, 70ch);
   .filters select, .filters > input { padding: 0 6px; font-size: 14px; }
   .filters button { grid-column: auto; }
 }
+
+.cover, .fullPhoto { width: 100%; margin-bottom: 18px; border-radius: 8px; }
+.cover { aspect-ratio: 16 / 10; object-fit: cover; }
+.fullPhoto { max-height: 520px; object-fit: contain; background: #f8f8f5; }

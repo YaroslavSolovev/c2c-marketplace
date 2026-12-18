@@ -14,6 +14,7 @@ type Props = {
 };
 
 export default function RecordForm({ section, item, categories, cities }: Props) {
+  const [newPhoto, setNewPhoto] = useState(false);
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState("");
   const path = "/backoffice/" + section;
@@ -23,6 +24,11 @@ export default function RecordForm({ section, item, categories, cities }: Props)
     event.preventDefault();
     if (saving) return;
     const form = new FormData(event.currentTarget);
+    const file = form.get("photo");
+    if (file instanceof File && file.size > 5 * 1024 * 1024) {
+      setError("Фото должно быть до 5 МБ.");
+      return;
+    }
     setError("");
     setSaving(true);
     try {
@@ -59,6 +65,19 @@ export default function RecordForm({ section, item, categories, cities }: Props)
           </label>
           <label>Описание
             <textarea name="description" defaultValue={listing?.description} maxLength={10000} rows={5} required />
+          </label>
+          {listing?.photoId && !newPhoto && (
+            <>
+              <img className={styles.preview} src={`/photos/${listing.photoId}`} alt="Текущее фото" />
+              <label className={styles.remove}>
+                <input type="checkbox" name="removePhoto" />
+                Удалить фото при сохранении
+              </label>
+            </>
+          )}
+          <label>{listing?.photoId ? "Заменить фото" : "Фото"} (JPEG, PNG, WebP до 5 МБ)
+            <input type="file" name="photo" accept="image/jpeg,image/png,image/webp"
+              onChange={event => setNewPhoto(Boolean(event.target.files?.length))} />
           </label>
           <label>Цена, ₽
             <input name="priceRub" type="number" min={0} max={2147483647} step={1} defaultValue={listing?.priceRub} required />

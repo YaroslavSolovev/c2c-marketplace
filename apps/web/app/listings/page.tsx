@@ -91,6 +91,7 @@ export default async function Catalog({ searchParams }: { searchParams: Promise<
           <div className="grid">
             {results.items.map(item => (
               <Link className="ticket" href={`/listings/${item.id}`} key={item.id}>
+                {item.photoId && <img className="cover" loading="lazy" src={`/photos/${item.photoId}`} alt="" />}
                 <span className="tag">{item.category.name}</span>
                 <h3>{item.title}</h3>
                 <p>{item.description}</p>

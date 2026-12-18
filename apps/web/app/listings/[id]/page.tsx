@@ -16,6 +16,7 @@ export default async function Details({ params }: { params: Promise<{ id: string
       <article>
         <Link className="tag" href={`/listings?category=${item.category.id}`}>{item.category.name}</Link>
         <h1>{item.title}</h1>
+        {item.photoId && <img className="fullPhoto" src={`/photos/${item.photoId}`} alt={item.title} />}
         <strong>{price(item.priceRub)}</strong>
         <p><Link href={`/listings?city=${item.city.id}`}>{item.city.name}, {item.city.region}</Link></p>
         <h2>Описание</h2>

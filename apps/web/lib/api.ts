@@ -7,6 +7,7 @@ export type Listing = {
   title: string;
   description: string;
   priceRub: number;
+  photoId: string | null;
   category: Category;
   city: City;
 };

@@ -9,7 +9,17 @@ export async function saveRecord(section: string, id: number | undefined, form: 
   }
 
   const data = Object.fromEntries(form);
+  const file = data.photo;
+  let photo: string | null | undefined;
+  if (file instanceof File && file.size > 0) {
+    if (file.size > 5 * 1024 * 1024) return "Фото должно быть до 5 МБ.";
+    photo = Buffer.from(await file.arrayBuffer()).toString("base64");
+  } else if (data.removePhoto) {
+    photo = null;
+  }
+
   const body = section === "listings" ? {
+    photo,
     title: data.title,
     description: data.description,
     priceRub: data.priceRub === "" ? null : Number(data.priceRub),
@@ -31,6 +41,7 @@ export async function saveRecord(section: string, id: number | undefined, form: 
   if (response.status === 400) {
     const { errors } = await response.json();
     const field = errors?.[0]?.field;
+    if (field === "photo") return "Выберите фото JPEG, PNG или WebP до 5 МБ и 40 Мп.";
     if (field === "cityId" || field === "categoryId") return "Проверьте выбранные город и категорию.";
     return "Проверьте поля формы. Текст не может состоять только из пробелов.";
   }

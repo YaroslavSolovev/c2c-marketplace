@@ -6,6 +6,7 @@ import { resources } from "./resources.js";
 
 export const app = express();
 
+app.use("/api/listings", express.json({ limit: "8mb" }));
 app.use(express.json());
 app.get("/api/health", (_request, response) => {
   response.json({ status: "ok" });
