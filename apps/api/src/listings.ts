@@ -19,6 +19,7 @@ const listingQuery = z.strictObject({
   maxPrice: price.optional(),
   sort: z.enum(["price_asc", "price_desc", "newest"]).optional(),
   page: positive.optional(),
+  feed: z.literal("1").optional(),
   limit: positive.pipe(z.number().max(100)).optional(),
 }).refine(({ minPrice, maxPrice }) =>
   minPrice === undefined || maxPrice === undefined || minPrice <= maxPrice, {
@@ -34,7 +35,7 @@ const orderings = {
 } satisfies Record<string, Prisma.ListingOrderByWithRelationInput[]>;
 
 export async function listListings(query: unknown) {
-  const { search, categoryId, cityId, minPrice, maxPrice, sort, page, limit } = listingQuery.parse(query);
+  const { search, categoryId, cityId, minPrice, maxPrice, sort, page, limit, feed } = listingQuery.parse(query);
   const where: Prisma.ListingWhereInput = {
     categoryId,
     cityId,
@@ -50,9 +51,11 @@ export async function listListings(query: unknown) {
   }
 
   const { page: currentPage, skip, take } = pagination(page, limit);
+  // Для ленты заново выбираем все видимые карточки в актуальном порядке.
+  const range = feed ? { skip: 0, take: Math.min(skip + take, 2147483647) } : { skip, take };
   // Both reads must see the same rows even during concurrent writes.
   const [items, total] = await db.$transaction([
-    db.listing.findMany({ ...options, skip, take }),
+    db.listing.findMany({ ...options, ...range }),
     db.listing.count({ where }),
   ], { isolationLevel: Prisma.TransactionIsolationLevel.RepeatableRead });
 

@@ -1,5 +1,6 @@
 "use client";
 
+import Link from "next/link";
 import { useRouter } from "next/navigation";
 import ListingCard from "../ListingCard";
 import { useCallback, useEffect, useLayoutEffect, useRef, useState } from "react";
@@ -8,93 +9,85 @@ import type { Listing } from "../../lib/api";
 export type ListingPage = { items: Listing[]; total: number; page: number; totalPages: number };
 
 // Запоминаем позицию в каталоге, сами объявления получаем заново.
-type Position = { url: string; page: number; scroll: number };
+type Position = { url: string; listing: number; page: number; scroll: number };
 let previousView: Position | undefined;
+
+export function CatalogBack({ id }: { id: number }) {
+  const [url, setUrl] = useState("/listings");
+  useEffect(() => {
+    if (previousView?.listing === id) setUrl(previousView.url);
+  }, [id]);
+  return <Link className="back" href={url}>{url.includes("?") ? "К результатам поиска" : "Все объявления"}</Link>;
+}
 
 export default function Feed({ initial, filters }: { initial: ListingPage; filters: string }) {
   const [data, setData] = useState(initial);
   const [status, setStatus] = useState<"idle" | "loading" | "error">("idle");
   const marker = useRef<HTMLDivElement>(null);
-  const pending = useRef<AbortController | null>(null);
+  const pending = useRef(false);
   const hasMore = data.page < data.totalPages;
 
   const router = useRouter();
   const [restore, setRestore] = useState<Position>();
 
-  useLayoutEffect(() => {
-    const saved = previousView;
-    previousView = undefined;
-    if (saved?.url === location.href) {
-      // Кнопка «Назад» может вернуть старую первую страницу из кэша Next.js.
-      setRestore(saved);
-      setStatus("loading");
-      router.refresh();
-    } else if (restore) {
-      setData(initial);
-      setStatus("idle");
-    }
-  }, [initial, router]);
-
-  const loadMore = useCallback(async () => {
-    if (!hasMore || pending.current) return;
-    const controller = new AbortController();
-    pending.current = controller;
+  const loadPage = useCallback(async (page: number) => {
+    if (pending.current) return;
+    pending.current = true;
     setStatus("loading");
     try {
-      const response = await fetch(`/listings/feed?${filters}&page=${data.page + 1}`, {
-        signal: controller.signal,
-        cache: "no-store",
+      const response = await fetch(`/listings/feed?${filters}&page=${page}&feed=1`, {
+        signal: AbortSignal.timeout(10000), cache: "no-store",
       });
       if (!response.ok) throw new Error();
       const next: ListingPage = await response.json();
-      setData(current => {
-        const ids = new Set(current.items.map(item => item.id));
-        const fresh = next.items.filter(item => !ids.has(item.id));
-        return { ...next, items: [...current.items, ...fresh] };
-      });
+      setData(next);
+      if (next.total !== initial.total) router.refresh();
       setStatus("idle");
     } catch {
-      if (!controller.signal.aborted) setStatus("error");
+      setStatus("error");
     } finally {
-      if (pending.current === controller) pending.current = null;
+      pending.current = false;
     }
-  }, [data.page, filters, hasMore]);
+  }, [filters, initial.total, router]);
 
-  useEffect(() => () => pending.current?.abort(), []);
+  useLayoutEffect(() => {
+    const saved = previousView;
+    previousView = undefined;
+    if (saved?.url === location.pathname + location.search) {
+      setRestore(saved);
+      loadPage(saved.page);
+    }
+  }, [loadPage]);
 
   useEffect(() => {
     if (status !== "idle") return;
-    const saved = restore;
-    if (saved) {
-      if (hasMore && data.page < saved.page) {
-        loadMore();
-        return;
-      }
-      window.scrollTo(0, saved.scroll);
+    if (restore) {
+      window.scrollTo(0, restore.scroll);
       setRestore(undefined);
+      return;
     }
     if (!hasMore || !marker.current || !window.IntersectionObserver) return;
     const observer = new IntersectionObserver(([entry]) => {
-      if (entry.isIntersecting) loadMore();
+      if (entry.isIntersecting) loadPage(data.page + 1);
     }, { rootMargin: "0px 0px 500px" });
     observer.observe(marker.current);
     return () => observer.disconnect();
-  }, [hasMore, status, loadMore, data.page, restore]);
+  }, [hasMore, status, loadPage, data.page, restore]);
 
   return (
     <>
       <div className="grid">
         {data.items.map(item => (
           <ListingCard key={item.id} item={item} onNavigate={() => {
-            previousView = { url: location.href, page: data.page, scroll: window.scrollY };
+            previousView = { url: location.pathname + location.search, listing: item.id, page: data.page, scroll: window.scrollY };
           }} />
         ))}
       </div>
       <div className="feedStatus" ref={marker} aria-live="polite">
         {status === "loading" && "Загружаем объявления…"}
         {status === "error" && <span>Не удалось загрузить объявления.</span>}
-        {hasMore && status !== "loading" && (
-          <button type="button" onClick={loadMore}>
+        {(hasMore || status === "error") && status !== "loading" && (
+          <button type="button" onClick={() => loadPage(restore?.page ?? data.page + 1)}>
             {status === "error" ? "Повторить" : "Показать ещё"}
           </button>
         )}

@@ -19,6 +19,8 @@ function positiveId(param: Params[string]) {
   return /^[1-9]\d*$/.test(id) && Number(id) <= 2147483647 ? id : "";
 }
 
+export const metadata = { title: "Объявления" };
+
 export default async function Catalog({ searchParams }: { searchParams: Promise<Params> }) {
   const params = await searchParams;
   const query = value(params.search ?? params.q).replaceAll("\0", "").slice(0, 200);

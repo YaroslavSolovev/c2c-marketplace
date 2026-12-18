@@ -5,6 +5,8 @@ import ListingCard from "../ListingCard";
 import { ApiError } from "../states";
 import Link from "next/link";
 
+export const metadata = { title: "Избранное" };
+
 export default async function Favorites() {
   if (!await currentUser()) redirect("/login");
   const items = await getData<Listing[]>("me/favorites", await authHeaders());

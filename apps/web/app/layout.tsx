@@ -7,7 +7,7 @@ import type { ReactNode } from "react";
 import "@fontsource-variable/inter";
 import "./globals.css";
 
-export const metadata = { title: "c2c marketplace" };
+export const metadata = { title: { default: "c2c marketplace", template: "%s · c2c marketplace" } };
 
 export default async function Layout({ children }: { children: ReactNode }) {
   const user = await readSession() ?? null;

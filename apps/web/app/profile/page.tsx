@@ -8,6 +8,8 @@ import { ApiError } from "../states";
 
 type Props = { searchParams: Promise<{ edit?: string; saved?: string }> };
 
+export const metadata = { title: "Личный кабинет" };
+
 export default async function Profile({ searchParams }: Props) {
   const user = await currentUser();
   if (!user) redirect("/login");

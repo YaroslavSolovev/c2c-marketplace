@@ -70,6 +70,13 @@ it("counts filtered rows before pagination", async () => {
   expect(ids(body.items)).toEqual([2]);
 });
 
+it("returns the entire visible feed in one sorted query", async () => {
+  const result = await api.get(path).query({ feed: 1, page: 2, limit: 2 }).expect(200);
+  expect(ids(result.body.items)).toEqual([7, 6, 5, 4]);
+  const cities = await api.get("/api/cities/counts").expect(200);
+  expect(cities.body.reduce((total: number, row: { count: number }) => total + row.count, 0)).toBe(7);
+});
+
 it("defaults missing pagination fields and handles empty pages", async () => {
   expect((await api.get(path).query({ limit: 3 })).body).toMatchObject({ page: 1, totalPages: 3 });
   expect((await api.get(path).query({ page: 2 })).body).toEqual({

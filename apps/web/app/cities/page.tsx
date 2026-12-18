@@ -2,8 +2,10 @@ import CityDirectory from "../CityDirectory";
 import { getData, type City } from "../../lib/api";
 import { ApiError } from "../states";
 
+export const metadata = { title: "Города" };
+
 export default async function Cities() {
-  const cities = await getData<City[]>("cities");
+  const cities = await getData<City[]>("cities/counts");
   if (!cities) return <ApiError />;
 
   return (

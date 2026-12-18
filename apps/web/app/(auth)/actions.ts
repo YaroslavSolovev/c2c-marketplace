@@ -34,6 +34,8 @@ export async function signIn(mode: "login" | "register", _error: string, form: F
     path: "/",
     expires: new Date(result.expiresAt),
   });
+  const favorite = form.get("favorite");
+  if (typeof favorite === "string" && /^[1-9]\d*$/.test(favorite)) redirect("/listings/" + favorite);
   const listing = form.get("listing");
   const buyer = form.get("buyer");
   if (typeof listing === "string" && /^[1-9]\d*$/.test(listing)) {

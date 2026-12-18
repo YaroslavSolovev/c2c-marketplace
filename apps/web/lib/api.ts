@@ -1,7 +1,7 @@
 import { redirect } from "next/navigation";
 
 export type Category = { id: number; name: string };
-export type City = { id: number; name: string; region: string };
+export type City = { id: number; name: string; region: string; count?: number };
 export type Listing = {
   id: number;
   ownerId: number | null;

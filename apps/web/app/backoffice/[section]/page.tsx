@@ -15,6 +15,8 @@ type Props = {
 
 const titles = { listings: "Объявления", categories: "Категории", cities: "Города" };
 
+export const metadata = { title: "Редактор" };
+
 export default async function Records({ params, searchParams }: Props) {
   await requireAdmin();
   const { section } = await params;

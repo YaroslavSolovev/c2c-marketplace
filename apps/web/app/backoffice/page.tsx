@@ -9,6 +9,8 @@ type Stats = {
   cities: number;
 };
 
+export const metadata = { title: "Бэкофис" };
+
 export default async function Backoffice() {
   await requireAdmin();
   const stats = await getData<Stats>("stats", await authHeaders());

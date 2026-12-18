@@ -1,5 +1,7 @@
 import Link from "next/link";
 
+export const metadata = { title: "Сервер недоступен" };
+
 export default function Unavailable() {
   return (
     <section className="empty" role="alert">

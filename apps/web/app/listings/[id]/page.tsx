@@ -4,7 +4,15 @@ import FavoriteButton from "../../favorites/FavoriteButton";
 import Link from "next/link";
 import { redirect } from "next/navigation";
 import { getData, price, type Listing } from "../../../lib/api";
-import { ApiError, BackLink } from "../../states";
+import { CatalogBack } from "../Feed";
+import { ApiError } from "../../states";
+
+export async function generateMetadata({ params }: { params: Promise<{ id: string }> }) {
+  const { id } = await params;
+  if (!/^[1-9]\d*$/.test(id) || Number(id) > 2147483647) return {};
+  const data = await getData<Listing>("listings/" + id);
+  return { title: data?.title };
+}
 
 export default async function Details({ params }: { params: Promise<{ id: string }> }) {
   const { id } = await params;
@@ -16,7 +24,7 @@ export default async function Details({ params }: { params: Promise<{ id: string
   const user = await currentUser();
   return (
     <>
-      <BackLink />
+      <CatalogBack id={item.id} />
       <article className="listing">
         {item.photoId && <img className="fullPhoto" src={`/photos/${item.photoId}`} alt={item.title} />}
         <div className="details">

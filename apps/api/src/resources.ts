@@ -70,6 +70,11 @@ resources.use("/categories", routes(category, category.partial(), {
   update: (id, data) => db.category.update({ where: { id }, data }),
 }));
 
+resources.get("/cities/counts", async (_req, res) => {
+  const rows = await db.city.findMany({ include: { _count: { select: { listings: true } } } });
+  res.json(rows.map(({ _count, ...city }) => ({ ...city, count: _count.listings })));
+});
+
 resources.use("/cities", routes(city, city.partial(), {
   list: () => db.city.findMany({ orderBy }),
   get: (id) => db.city.findUniqueOrThrow({ where: { id } }),

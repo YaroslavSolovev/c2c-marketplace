@@ -2,6 +2,8 @@ import Link from "next/link";
 import { getData, type Category } from "../../lib/api";
 import { ApiError } from "../states";
 
+export const metadata = { title: "Категории" };
+
 export default async function Categories() {
   const categories = await getData<Category[]>("categories");
   if (!categories) return <ApiError />;

@@ -15,6 +15,8 @@ type Chat = {
 
 type Props = { searchParams: Promise<{ listing?: string; buyer?: string }> };
 
+export const metadata = { title: "Сообщения" };
+
 export default async function Chats({ searchParams }: Props) {
   const user = await currentUser();
   const { listing, buyer } = await searchParams;

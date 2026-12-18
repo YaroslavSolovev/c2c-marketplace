@@ -6,6 +6,13 @@ import ListingCard from "../../ListingCard";
 type Seller = { id: number; name: string; listings: Listing[] };
 type Props = { params: Promise<{ id: string }> };
 
+export async function generateMetadata({ params }: { params: Promise<{ id: string }> }) {
+  const { id } = await params;
+  if (!/^[1-9]\d*$/.test(id) || Number(id) > 2147483647) return {};
+  const data = await getData<Seller>("sellers/" + id);
+  return { title: data?.name };
+}
+
 export default async function SellerPage({ params }: Props) {
   const { id } = await params;
   if (!/^[1-9]\d*$/.test(id) || Number(id) > 2147483647) redirect("/404");

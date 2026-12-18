@@ -20,7 +20,7 @@ export default function FavoriteButton({ id, ownerId, full = false }: {
   const [error, setError] = useState(false);
   const className = full ? "heart fullHeart" : "heart";
   if (!user) return (
-    <Link href="/login" className={className} aria-label="Войти, чтобы добавить в избранное">
+    <Link href={"/login?favorite=" + id} className={className} aria-label="Войти, чтобы добавить в избранное">
       <Heart size={20} />{full && "В избранное"}
     </Link>
   );
@@ -34,7 +34,7 @@ export default function FavoriteButton({ id, ownerId, full = false }: {
     setError(false);
     try {
       const status = await changeFavorite(id, !saved);
-      if (status === 401) window.location.assign("/login");
+      if (status === 401) window.location.assign("/login?favorite=" + id);
       else if (status !== 204) setError(true);
     } catch {
       setError(true);
