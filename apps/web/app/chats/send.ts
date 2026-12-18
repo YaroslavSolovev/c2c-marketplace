@@ -20,5 +20,7 @@ export async function readMessages(listingId: number, buyerId: number, after: nu
     headers: await authHeaders(), cache: "no-store", signal: AbortSignal.timeout(6000),
   });
   if (response.status === 401) return "login";
-  return response.ok ? (await response.json()).messages : null;
+  if (!response.ok) return null;
+  const { messages, listing, buyer } = await response.json();
+  return { messages, unavailable: !!(listing.owner?.blocked || buyer?.blocked) };
 }

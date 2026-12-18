@@ -53,6 +53,7 @@ model User {
   name         String
   email        String    @unique
   passwordHash String
+  blocked      Boolean    @default(false)
   role         Role      @default(USER)
   chats        Chat[]
   messages     Message[]

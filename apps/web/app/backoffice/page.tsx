@@ -18,6 +18,7 @@ export default async function Backoffice() {
   return (
     <>
       <h1>Бэкофис</h1>
+      <Link href="/backoffice/users">Пользователи</Link>
       {stats ? (
         <section aria-label="Статистика каталога">
           <div className="results"><h2>Записи на сайте</h2></div>

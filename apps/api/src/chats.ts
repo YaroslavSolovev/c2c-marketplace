@@ -6,7 +6,7 @@ import { requireUser } from "./auth.js";
 export const chats = Router();
 chats.use(requireUser);
 
-const person = { select: { name: true } };
+const person = { select: { name: true, blocked: true } };
 const product = { select: { id: true, title: true, deletedAt: true, photoId: true, isDemo: true, ownerId: true, owner: person } };
 const number = z.string().regex(/^[1-9]\d*$/).transform(Number).pipe(z.int32());
 const params = z.object({ listingId: number, buyerId: number });
@@ -34,7 +34,7 @@ chats.use(thread, async (req, res, next) => {
   if (!listing.ownerId || listing.ownerId === buyerId) return res.sendStatus(400);
   const key = { listingId, buyerId };
   if (userId !== buyerId && userId !== listing.ownerId) return res.sendStatus(403);
-  if (userId !== buyerId || listing.deletedAt) {
+  if (userId !== buyerId || listing.deletedAt || listing.owner?.blocked) {
     await db.chat.findUniqueOrThrow({ where: { listingId_buyerId: key }, select: { id: true } });
   }
   res.locals.key = key;
@@ -54,6 +54,8 @@ chats.get(thread, async (req, res) => {
 chats.post(thread, async (req, res) => {
   const { text } = message.parse(req.body);
   const key = res.locals.key;
+  const recipient = res.locals.user.id === key.buyerId ? res.locals.listing.ownerId : key.buyerId;
+  await db.user.findUniqueOrThrow({ where: { id: recipient, blocked: false }, select: { id: true } });
   const messages = { create: { senderId: res.locals.user.id, text } };
   await db.chat.upsert({
     where: { listingId_buyerId: key },

@@ -269,3 +269,51 @@ it("allows only admins to remove listings and keeps existing conversations", asy
   const history = await api.get(chat + buyer.id).set(buyer.headers).expect(200);
   expect(history.body.messages).toMatchObject([question]);
 });
+
+it("lets only admins suspend and restore users without losing listings or chats", async () => {
+  async function register(name: string) {
+    const login = { email: name + "@example.test", password: "example-pass" };
+    const { body } = await api.post("/api/auth/register").send({ name, ...login }).expect(201);
+    return { login, id: body.user.id, headers: { Authorization: "Bearer " + body.token } };
+  }
+  const admin = await register("supervisor");
+  const seller = await register("merchant");
+  const buyer = await register("customer");
+  await db.user.update({ where: { id: admin.id }, data: { role: "ADMIN" } });
+  const users = "/api/users";
+  const url = users + "/" + seller.id;
+  const block = { blocked: true };
+  await api.get(users).expect(401);
+  await api.get(users).set(buyer.headers).expect(403);
+  const accounts = (await api.get(users).set(admin.headers).expect(200)).body;
+  expect(ids(accounts)).not.toContain(admin.id);
+  expect(accounts.find((u: { id: number }) => u.id === seller.id)).toEqual({
+    id: seller.id, name: "merchant", email: seller.login.email, blocked: false,
+  });
+  await api.patch(url).send(block).expect(401);
+  await api.patch(url).set(buyer.headers).send(block).expect(403);
+  await api.patch(users + "/" + admin.id).set(admin.headers).send(block).expect(404);
+  await api.patch(url).set(admin.headers).send({ ...block, role: "ADMIN" }).expect(400);
+  const { body } = await api.post("/api/me/listings").set(seller.headers)
+    .send({ title: "Тумба", description: "Новая", priceRub: 250, cityId: 1, categoryId: 1 }).expect(201);
+  const detail = path + "/" + body.id;
+  const chat = "/api/chats/" + body.id + "/" + buyer.id;
+  const message = { text: "Добрый день!" };
+  await api.post(chat).set(buyer.headers).send(message).expect(201);
+  await api.put("/api/me/favorites/" + body.id).set(buyer.headers).expect(204);
+  await api.patch(url).set(admin.headers).send(block).expect(204);
+  await api.get("/api/auth/me").set(seller.headers).expect(401);
+  await api.post("/api/auth/login").send(seller.login).expect(403);
+  await api.get(detail).expect(404);
+  await api.get("/api/sellers/" + seller.id).expect(404);
+  expect(ids((await api.get(path)).body)).not.toContain(body.id);
+  await api.get("/api/me/favorites").set(buyer.headers).expect(200, []);
+  await api.post(chat).set(buyer.headers).send(message).expect(404);
+  expect((await api.get(chat).set(buyer.headers).expect(200)).body.messages).toMatchObject([message]);
+  await api.patch(url).set(admin.headers).send({ blocked: false }).expect(204);
+  await api.get("/api/auth/me").set(seller.headers).expect(401);
+  await api.post("/api/auth/login").send(seller.login).expect(200);
+  await api.get(detail).expect(200, body);
+  await api.get("/api/me/favorites").set(buyer.headers).expect(200, [body]);
+  await api.post(chat).set(buyer.headers).send(message).expect(201);
+});

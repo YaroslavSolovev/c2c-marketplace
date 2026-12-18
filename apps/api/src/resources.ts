@@ -3,7 +3,7 @@ import { Router } from "express";
 import { z } from "zod";
 import { photoFields } from "./photo.js";
 import { db } from "./db.js";
-import { listListings, listingInclude as include } from "./listings.js";
+import { visibleListing, listListings, listingInclude as include } from "./listings.js";
 
 const text = z.string().trim().min(1).max(200).regex(/^[^\0]*$/);
 const id = z.int32().positive();
@@ -71,7 +71,7 @@ resources.use("/categories", routes(category, category.partial(), {
 }));
 
 resources.get("/cities/counts", async (_req, res) => {
-  const rows = await db.city.findMany({ include: { _count: { select: { listings: { where: { deletedAt: null } } } } } });
+  const rows = await db.city.findMany({ include: { _count: { select: { listings: { where: visibleListing } } } } });
   res.json(rows.map(({ _count, ...city }) => ({ ...city, count: _count.listings })));
 });
 
@@ -84,7 +84,7 @@ resources.use("/cities", routes(city, city.partial(), {
 
 resources.use("/listings", routes(listing, listing.partial(), {
   list: listListings,
-  get: (id) => db.listing.findUniqueOrThrow({ where: { id, deletedAt: null }, include }),
+  get: (id) => db.listing.findUniqueOrThrow({ where: { id, ...visibleListing }, include }),
   create: async ({ photo, ...fields }, ownerId) => {
     const data = { ...fields, ownerId, ...await photoFields(photo) };
     return db.listing.create({ data, include });
@@ -98,7 +98,7 @@ resources.use("/listings", routes(listing, listing.partial(), {
 resources.get("/photos/:id", async (req, res) => {
   const photoId = z.uuid().parse(req.params.id);
   const item = await db.listing.findUniqueOrThrow({
-    where: { photoId, deletedAt: null },
+    where: { photoId, ...visibleListing },
     select: { photo: true },
   });
   if (!item.photo) return res.sendStatus(404);
@@ -107,12 +107,32 @@ resources.get("/photos/:id", async (req, res) => {
 
 resources.get("/stats", requireAdmin, async (_req, res) => {
   const [listings, categories, cities] = await Promise.all([
-    db.listing.count({ where: { deletedAt: null } }),
+    db.listing.count({ where: visibleListing }),
     db.category.count(),
     db.city.count(),
   ]);
 
   res.json({ listings, categories, cities });
+});
+
+resources.get("/users", requireAdmin, async (_req, res) => {
+  const users = await db.user.findMany({
+    where: { role: "USER" },
+    select: { id: true, name: true, email: true, blocked: true },
+    orderBy,
+  });
+  res.set("Cache-Control", "no-store").json(users);
+});
+
+resources.patch("/users/:id", requireAdmin, async (req, res) => {
+  const userId = listingId.parse(req.params.id);
+  const { blocked } = z.strictObject({ blocked: z.boolean() }).parse(req.body);
+  await db.user.update({
+    where: { id: userId, role: "USER" },
+    data: { blocked, sessions: blocked ? { deleteMany: {} } : undefined },
+    select: { id: true },
+  });
+  res.sendStatus(204);
 });
 
 // Личные данные всегда привязаны к текущей сессии.
@@ -121,7 +141,7 @@ resources.use("/me", requireUser);
 resources.get("/sellers/:id", async (req, res) => {
   const sellerId = listingId.parse(req.params.id);
   const seller = await db.user.findFirstOrThrow({
-    where: { id: sellerId, listings: { some: { deletedAt: null } } },
+    where: { id: sellerId, blocked: false, listings: { some: { deletedAt: null } } },
     select: { id: true, name: true, listings: { where: { deletedAt: null }, include, orderBy } },
   });
   res.json(seller);
@@ -170,7 +190,7 @@ resources.patch("/me/listings/:id", async (req, res) => {
 
 resources.get("/me/favorites", async (_req, res) => {
   const favorites = await db.favorite.findMany({
-    where: { userId: res.locals.user.id, listing: { deletedAt: null } },
+    where: { userId: res.locals.user.id, listing: visibleListing },
     orderBy: { createdAt: "desc" },
     select: { listing: { include } },
   });
@@ -180,7 +200,7 @@ resources.get("/me/favorites", async (_req, res) => {
 resources.put("/me/favorites/:id", async (req, res) => {
   const userId = res.locals.user.id;
   const id = listingId.parse(req.params.id);
-  const item = await db.listing.findUniqueOrThrow({ where: { id, deletedAt: null }, select: { ownerId: true } });
+  const item = await db.listing.findUniqueOrThrow({ where: { id, ...visibleListing }, select: { ownerId: true } });
   if (item.ownerId === userId) {
     return res.status(400).json({ message: "Нельзя добавить своё объявление." });
   }

@@ -2,6 +2,7 @@ import { createHash, randomBytes } from "node:crypto";
 import { Router, type Request, type RequestHandler } from "express";
 import { Prisma } from "@prisma/client";
 import { z } from "zod";
+import { visibleListing } from "./listings.js";
 import { db } from "./db.js";
 import { hashPassword, verifyPassword } from "./password.js";
 
@@ -33,7 +34,7 @@ async function currentUser(req: Request) {
   const token = tokenFrom(req);
   if (!token) return null;
   const session = await db.session.findUnique({
-    where: { tokenHash: digest(token) },
+    where: { tokenHash: digest(token), user: { blocked: false } },
     include: { user: { select: publicFields } },
   });
   return session && session.expiresAt > new Date() ? session.user : null;
@@ -80,13 +81,14 @@ auth.post("/login", async (req, res) => {
   if (!account || !await verifyPassword(password, account.passwordHash)) {
     return res.status(401).json({ message: "Неверная почта или пароль." });
   }
+  if (account.blocked) return res.status(403).json({ message: "Аккаунт заблокирован администратором." });
   const { id, name, role } = account;
   res.json({ user: { id, name, email, role }, ...await startSession(id) });
 });
 
 auth.get("/me", requireUser, async (_req, res) => {
   const user = res.locals.user;
-  const rows = await db.favorite.findMany({ where: { userId: user.id, listing: { deletedAt: null } }, select: { listingId: true } });
+  const rows = await db.favorite.findMany({ where: { userId: user.id, listing: visibleListing }, select: { listingId: true } });
   res.json({ ...user, favoriteIds: rows.map(row => row.listingId) });
 });
 

@@ -7,7 +7,7 @@ import { readMessages, send } from "./send";
 import styles from "./chat.module.css";
 
 export type Message = { id: number; text: string; senderId: number; createdAt: string };
-type Props = { initial: Message[]; userId: number; listingId: number; buyerId: number };
+type Props = { unavailable: boolean; initial: Message[]; userId: number; listingId: number; buyerId: number };
 
 export function LiveUpdates() {
   const router = useRouter();
@@ -20,7 +20,8 @@ export function LiveUpdates() {
   return null;
 }
 
-export function Conversation({ initial, userId, listingId, buyerId }: Props) {
+export function Conversation({ unavailable, initial, userId, listingId, buyerId }: Props) {
+  const router = useRouter();
   const [messages, setMessages] = useState(initial);
   const [text, setText] = useState("");
   const [pending, setPending] = useState(false);
@@ -31,11 +32,13 @@ export function Conversation({ initial, userId, listingId, buyerId }: Props) {
   const lastId = messages.at(-1)?.id ?? 0;
 
   async function refresh() {
-    const rows: Message[] | "login" | null = await readMessages(listingId, buyerId, lastId).catch(() => null);
-    if (rows === "login") {
+    const result = await readMessages(listingId, buyerId, lastId).catch(() => null);
+    if (result === "login") {
       window.location.replace(`/login?listing=${listingId}&buyer=${buyerId}`);
       return;
     }
+    if (result && result.unavailable !== unavailable) router.refresh();
+    const rows: Message[] | undefined = result?.messages;
     setOffline(!rows);
     if (rows?.length) {
       setMessages(old => old.concat(rows.filter(row => row.id > (old.at(-1)?.id ?? 0))));
@@ -47,7 +50,7 @@ export function Conversation({ initial, userId, listingId, buyerId }: Props) {
       if (!document.hidden) refresh();
     }, 3000);
     return () => clearInterval(timer);
-  }, [lastId, listingId, buyerId]);
+  }, [lastId, listingId, buyerId, unavailable]);
 
   useEffect(() => {
     const box = history.current;
@@ -85,12 +88,13 @@ export function Conversation({ initial, userId, listingId, buyerId }: Props) {
         ))}
       </div>
       {offline && <p role="status">Нет связи. Пробуем подключиться…</p>}
+      {unavailable ? <p role="status">Собеседник недоступен. Переписка сохранена.</p> : (
       <form method="post" className={styles.compose} onSubmit={event => { event.preventDefault(); submit(); }}>
         <input aria-label="Сообщение" placeholder="Напишите сообщение…" maxLength={2000}
           value={text} readOnly={pending} onChange={event => setText(event.target.value)} />
         <button className="primary" aria-label="Отправить" disabled={pending || !text.trim()}><Send size={20} /></button>
-      </form>
-      {error && <p role="alert">Не удалось отправить сообщение. Попробуйте ещё раз.</p>}
+      </form>)}
+      {!unavailable && error && <p role="alert">Не удалось отправить сообщение. Попробуйте ещё раз.</p>}
     </>
   );
 }

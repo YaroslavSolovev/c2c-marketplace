@@ -4,6 +4,12 @@ import { db } from "./db.js";
 
 export const listingInclude = { category: true, city: true, owner: { select: { name: true } } } as const;
 
+// Объявления без владельца также видны в каталоге.
+export const visibleListing = {
+  deletedAt: null,
+  OR: [{ ownerId: null }, { owner: { blocked: false } }],
+};
+
 const positive = z.string().regex(/^[1-9]\d*$/).transform(Number).pipe(z.int32().positive());
 const price = z.string().regex(/^\d+$/).transform(Number).pipe(z.int32().nonnegative());
 
@@ -37,7 +43,7 @@ const orderings = {
 export async function listListings(query: unknown) {
   const { search, categoryId, cityId, minPrice, maxPrice, sort, page, limit, feed } = listingQuery.parse(query);
   const where: Prisma.ListingWhereInput = {
-    deletedAt: null,
+    ...visibleListing,
     categoryId,
     cityId,
     priceRub: { gte: minPrice, lte: maxPrice },
