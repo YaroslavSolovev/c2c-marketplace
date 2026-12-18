@@ -11,7 +11,6 @@ export default function ListingCard({ item, onNavigate }: { item: Listing; onNav
       <Link className="ticket" href={`/listings/${item.id}`} prefetch={false} onNavigate={onNavigate}>
         {item.photoId ? <img className="cover" loading="lazy" src={`/photos/${item.photoId}`} alt="" />
           : <div className="cover placeholder"><ImageIcon size={34} />Без фото</div>}
-        {item.isDemo && <span className="demoLabel">Демо</span>}
         <strong>{price(item.priceRub)}</strong>
         <h3>{item.title}</h3>
         <div className="location"><MapPin size={15} /><span>{item.city.name}</span><span>{item.category.name}</span></div>

@@ -44,7 +44,6 @@ export default async function Details({ params }: { params: Promise<{ id: string
               {item.ownerId !== user?.id && <ContactSeller listingId={item.id} />}
             </div>
           ) : <p>Продавец недоступен</p>}
-          {item.isDemo && <p className="demoNotice">Учебное объявление. Товар не продаётся, ответ в чате не гарантирован.</p>}
           <dl>
             {item.condition && <><dt>Состояние</dt><dd>{item.condition}</dd></>}
             <dt>Город</dt>

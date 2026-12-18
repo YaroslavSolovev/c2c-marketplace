@@ -24,7 +24,7 @@ export default async function SellerPage({ params }: Props) {
       <div className="sellerBox sellerProfile">
         <div className="sellerIdentity">
           <span className="sellerAvatar" aria-hidden>{seller.name[0]}</span>
-          <div><small>{seller.listings[0]?.isDemo ? "Демопрофиль" : "Профиль продавца"}</small><h1>{seller.name}</h1></div>
+          <div><small>Профиль продавца</small><h1>{seller.name}</h1></div>
         </div>
       </div>
       <div className="catalogHeading"><h2>Объявления продавца <small>{seller.listings.length}</small></h2></div>
