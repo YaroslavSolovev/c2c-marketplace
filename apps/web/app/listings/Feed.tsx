@@ -1,13 +1,15 @@
 "use client";
 
+import { useRouter } from "next/navigation";
 import ListingCard from "../ListingCard";
 import { useCallback, useEffect, useLayoutEffect, useRef, useState } from "react";
 import type { Listing } from "../../lib/api";
 
 export type ListingPage = { items: Listing[]; total: number; page: number; totalPages: number };
 
-// Keep just the last catalog view while a listing is open in this tab.
-let previousView: { url: string; data: ListingPage; scroll: number } | undefined;
+// Запоминаем позицию в каталоге, сами объявления получаем заново.
+type Position = { url: string; page: number; scroll: number };
+let previousView: Position | undefined;
 
 export default function Feed({ initial, filters }: { initial: ListingPage; filters: string }) {
   const [data, setData] = useState(initial);
@@ -16,15 +18,22 @@ export default function Feed({ initial, filters }: { initial: ListingPage; filte
   const pending = useRef<AbortController | null>(null);
   const hasMore = data.page < data.totalPages;
 
+  const router = useRouter();
+  const [restore, setRestore] = useState<Position>();
+
   useLayoutEffect(() => {
     const saved = previousView;
     previousView = undefined;
-    if (saved?.url === location.href && saved.data.total === initial.total) {
-      setData(saved.data);
-      const frame = requestAnimationFrame(() => window.scrollTo(0, saved.scroll));
-      return () => cancelAnimationFrame(frame);
+    if (saved?.url === location.href) {
+      // Кнопка «Назад» может вернуть старую первую страницу из кэша Next.js.
+      setRestore(saved);
+      setStatus("loading");
+      router.refresh();
+    } else if (restore) {
+      setData(initial);
+      setStatus("idle");
     }
-  }, [initial]);
+  }, [initial, router]);
 
   const loadMore = useCallback(async () => {
     if (!hasMore || pending.current) return;
@@ -54,20 +63,30 @@ export default function Feed({ initial, filters }: { initial: ListingPage; filte
   useEffect(() => () => pending.current?.abort(), []);
 
   useEffect(() => {
-    if (!hasMore || status !== "idle" || !marker.current || !window.IntersectionObserver) return;
+    if (status !== "idle") return;
+    const saved = restore;
+    if (saved) {
+      if (hasMore && data.page < saved.page) {
+        loadMore();
+        return;
+      }
+      window.scrollTo(0, saved.scroll);
+      setRestore(undefined);
+    }
+    if (!hasMore || !marker.current || !window.IntersectionObserver) return;
     const observer = new IntersectionObserver(([entry]) => {
       if (entry.isIntersecting) loadMore();
     }, { rootMargin: "0px 0px 500px" });
     observer.observe(marker.current);
     return () => observer.disconnect();
-  }, [hasMore, status, loadMore]);
+  }, [hasMore, status, loadMore, data.page, restore]);
 
   return (
     <>
       <div className="grid">
         {data.items.map(item => (
           <ListingCard key={item.id} item={item} onNavigate={() => {
-            previousView = { url: location.href, data, scroll: window.scrollY };
+            previousView = { url: location.href, page: data.page, scroll: window.scrollY };
           }} />
         ))}
       </div>
@@ -82,7 +101,7 @@ export default function Feed({ initial, filters }: { initial: ListingPage; filte
         {!hasMore && data.page > 1 && (
           <>
             <span>Вы посмотрели все объявления</span>
-            <button type="button" onClick={() => window.scrollTo({ top: 0, behavior: "smooth" })}>↑ Наверх</button>
+            <button type="button" onClick={() => window.scrollTo({ top: 0, behavior: "smooth" })}>Наверх</button>
           </>
         )}
       </div>

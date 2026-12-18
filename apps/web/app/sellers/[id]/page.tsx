@@ -1,4 +1,4 @@
-import { notFound } from "next/navigation";
+import { redirect } from "next/navigation";
 import { getData, type Listing } from "../../../lib/api";
 import { ApiError, BackLink } from "../../states";
 import ListingCard from "../../ListingCard";
@@ -8,7 +8,7 @@ type Props = { params: Promise<{ id: string }> };
 
 export default async function SellerPage({ params }: Props) {
   const { id } = await params;
-  if (!/^[1-9]\d*$/.test(id) || Number(id) > 2147483647) notFound();
+  if (!/^[1-9]\d*$/.test(id) || Number(id) > 2147483647) redirect("/404");
   const seller = await getData<Seller>("sellers/" + id);
   if (!seller) return <ApiError />;
   return (

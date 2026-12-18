@@ -1,4 +1,4 @@
-import { notFound } from "next/navigation";
+import { redirect } from "next/navigation";
 
 export type Category = { id: number; name: string };
 export type City = { id: number; name: string; region: string };
@@ -25,7 +25,7 @@ export async function getData<T>(path: string, headers?: HeadersInit): Promise<T
     signal: AbortSignal.timeout(5000),
   }).catch(() => null);
 
-  if (response?.status === 404 && (path.startsWith("listings/") || path.startsWith("sellers/"))) notFound();
+  if (response?.status === 404 && (path.startsWith("listings/") || path.startsWith("sellers/"))) redirect("/404");
   if (!response?.ok) return null;
   return response.json().catch(() => null);
 }

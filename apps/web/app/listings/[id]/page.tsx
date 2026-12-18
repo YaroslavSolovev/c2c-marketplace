@@ -2,13 +2,13 @@ import ContactSeller from "../../sellers/ContactSeller";
 import { currentUser } from "../../../lib/session";
 import FavoriteButton from "../../favorites/FavoriteButton";
 import Link from "next/link";
-import { notFound } from "next/navigation";
+import { redirect } from "next/navigation";
 import { getData, price, type Listing } from "../../../lib/api";
 import { ApiError, BackLink } from "../../states";
 
 export default async function Details({ params }: { params: Promise<{ id: string }> }) {
   const { id } = await params;
-  if (!/^[1-9]\d*$/.test(id) || Number(id) > 2147483647) notFound();
+  if (!/^[1-9]\d*$/.test(id) || Number(id) > 2147483647) redirect("/404");
 
   const item = await getData<Listing>(`listings/${id}`);
   if (!item) return <ApiError />;
