@@ -175,3 +175,41 @@ it("isolates personal listings and favorites between accounts", async () => {
   await api.delete(link).set(buyer).expect(204);
   await api.get(favorites).set(buyer).expect(200, []);
 });
+
+it("keeps each buyer's chat private and lets the seller reply", async () => {
+  async function account(name: string) {
+    const { body } = await api.post("/api/auth/register")
+      .send({ name, email: name + "@example.org", password: "example-pass" }).expect(201);
+    return { id: body.user.id, headers: { Authorization: "Bearer " + body.token } };
+  }
+  const seller = await account("shop");
+  const buyer = await account("client");
+  const other = await account("other");
+  const { body } = await api.post("/api/me/listings").set(seller.headers)
+    .send({ title: "Книга", description: "Новая", priceRub: 50, categoryId: 1, cityId: 1 }).expect(201);
+  const base = "/api/chats";
+  const path = base + "/" + body.id + "/";
+  const chat = path + buyer.id;
+  const question = { text: "Ещё продаёте?" };
+  await api.get(base).expect(401);
+  await api.post(chat).send(question).expect(401);
+  await api.post(path + seller.id).set(seller.headers).send(question).expect(400);
+  await api.post(base + "/1/" + buyer.id).set(buyer.headers).send(question).expect(400);
+  await api.post(chat).set(seller.headers).send(question).expect(404);
+  await api.post(chat).set(buyer.headers).send({ text: "  " }).expect(400);
+  await api.post(chat).set(buyer.headers).send({ ...question, senderId: other.id }).expect(400);
+  await api.get(chat).set(buyer.headers).expect(200);
+  await api.get(base).set(seller.headers).expect(200, []);
+  await api.post(chat).set(buyer.headers).send(question).expect(201);
+  await api.get(chat).set(other.headers).expect(403);
+  await api.post(chat).set(other.headers).send(question).expect(403);
+  await api.get(base).set(other.headers).expect(200, []);
+  await api.post(chat).set(seller.headers).send({ text: "Да" }).expect(201);
+  await api.post(path + other.id).set(other.headers).send(question).expect(201);
+  const history = await api.get(chat).set(buyer.headers).expect(200);
+  expect(history.body.messages).toMatchObject([
+    { senderId: buyer.id, ...question }, { senderId: seller.id, text: "Да" },
+  ]);
+  expect((await api.get(base).set(seller.headers)).body).toHaveLength(2);
+  expect((await api.get(base).set(buyer.headers)).body).toHaveLength(1);
+});

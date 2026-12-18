@@ -31,6 +31,7 @@ model Listing {
   photoId     String?  @unique @db.Uuid
   createdAt   DateTime @default(now())
   updatedAt   DateTime @updatedAt
+  chats       Chat[]
   ownerId     Int?
   owner       User?      @relation(fields: [ownerId], references: [id], onDelete: SetNull)
   favorites   Favorite[]
@@ -51,6 +52,8 @@ model User {
   email        String    @unique
   passwordHash String
   role         Role      @default(USER)
+  chats        Chat[]
+  messages     Message[]
   sessions     Session[]
   listings     Listing[]
   favorites    Favorite[]
@@ -73,4 +76,29 @@ model Favorite {
   listing   Listing @relation(fields: [listingId], references: [id], onDelete: Cascade)
 
   @@id([userId, listingId])
+}
+
+model Chat {
+  id        Int       @id @default(autoincrement())
+  listingId Int
+  buyerId   Int
+  updatedAt DateTime  @updatedAt
+  listing   Listing   @relation(fields: [listingId], references: [id], onDelete: Cascade)
+  buyer     User      @relation(fields: [buyerId], references: [id], onDelete: Cascade)
+  messages  Message[]
+
+  @@unique([listingId, buyerId])
+  @@index([buyerId])
+}
+
+model Message {
+  id        Int      @id @default(autoincrement())
+  chatId    Int
+  senderId  Int
+  text      String
+  createdAt DateTime @default(now())
+  chat      Chat     @relation(fields: [chatId], references: [id], onDelete: Cascade)
+  sender    User     @relation(fields: [senderId], references: [id], onDelete: Cascade)
+
+  @@index([chatId, id])
 }

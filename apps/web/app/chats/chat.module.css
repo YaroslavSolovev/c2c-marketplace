@@ -1,0 +1,20 @@
+.panel { max-width: 720px; margin: auto; }
+.panel h1 { margin-bottom: 24px; }
+.panel p { color: var(--muted); line-height: 1.5; }
+.row { display: flex; align-items: center; gap: 16px; padding: 16px 0; border-bottom: 1px solid var(--line); }
+.row:hover strong { color: var(--blue); }
+.row img { width: 64px; height: 64px; border-radius: 12px; object-fit: cover; }
+.row div { min-width: 0; }
+.row div, .row p, .row strong { overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
+.row strong { display: block; color: var(--ink); margin-bottom: 4px; }
+.row p { margin-top: 4px; font-size: 14px; }
+.history { display: flex; flex-direction: column; gap: 10px; height: clamp(220px, 55dvh, 590px); overflow-y: auto; padding: 20px 4px; }
+.history p { text-align: center; margin: auto; }
+.mine, .theirs { max-width: 82%; padding: 11px 15px; border-radius: 18px; overflow-wrap: anywhere; white-space: pre-wrap; }
+.mine { align-self: flex-end; color: white; background: var(--blue); border-bottom-right-radius: 4px; }
+.theirs { align-self: flex-start; background: var(--soft); border-bottom-left-radius: 4px; }
+.history time { display: block; text-align: right; opacity: .8; font-size: 11px; margin-top: 5px; }
+.compose { display: flex; gap: 10px; }
+.compose input { flex: 1; background: var(--soft); border-radius: 12px; padding: 0 14px; }
+.compose button { display: grid; place-items: center; padding: 0 16px; }
+.compose button:disabled { opacity: .5; cursor: default; }

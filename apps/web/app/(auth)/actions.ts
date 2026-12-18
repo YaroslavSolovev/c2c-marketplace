@@ -34,6 +34,8 @@ export async function signIn(mode: "login" | "register", form: FormData) {
     path: "/",
     expires: new Date(result.expiresAt),
   });
+  const listing = form.get("listing");
+  if (typeof listing === "string" && /^[1-9]\d*$/.test(listing)) redirect("/chats?listing=" + listing);
   redirect(result.user.role === "ADMIN" ? "/backoffice" : "/listings");
 }
 

@@ -1,10 +1,13 @@
 "use client";
 
+import { useSearchParams } from "next/navigation";
 import Link from "next/link";
 import { useState, type FormEvent } from "react";
 import { signIn } from "./actions";
 
 export default function AuthForm({ mode }: { mode: "login" | "register" }) {
+  const listing = useSearchParams().get("listing");
+  const query = listing ? "?listing=" + encodeURIComponent(listing) : "";
   const register = mode === "register";
   const [error, setError] = useState("");
   const [pending, setPending] = useState(false);
@@ -27,6 +30,7 @@ export default function AuthForm({ mode }: { mode: "login" | "register" }) {
 
   return (
     <form className="authCard" onSubmit={submit}>
+      {listing && <input type="hidden" name="listing" value={listing} />}
       <h1>{register ? "Регистрация" : "Вход в аккаунт"}</h1>
       {register && <label>Имя<input name="name" autoComplete="name" maxLength={60} required /></label>}
       <label>Электронная почта
@@ -42,8 +46,8 @@ export default function AuthForm({ mode }: { mode: "login" | "register" }) {
         {pending ? "Подождите…" : register ? "Создать аккаунт" : "Войти"}
       </button>
       {register
-        ? <p>Уже есть аккаунт? <Link href="/login">Войти</Link></p>
-        : <p>Нет аккаунта? <Link href="/register">Зарегистрироваться</Link></p>}
+        ? <p>Уже есть аккаунт? <Link href={"/login" + query}>Войти</Link></p>
+        : <p>Нет аккаунта? <Link href={"/register" + query}>Зарегистрироваться</Link></p>}
     </form>
   );
 }

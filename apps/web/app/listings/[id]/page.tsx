@@ -1,3 +1,4 @@
+import { currentUser } from "../../../lib/session";
 import FavoriteButton from "../../favorites/FavoriteButton";
 import Link from "next/link";
 import { notFound } from "next/navigation";
@@ -11,6 +12,7 @@ export default async function Details({ params }: { params: Promise<{ id: string
   const item = await getData<Listing>(`listings/${id}`);
   if (!item) return <ApiError />;
 
+  const user = await currentUser();
   return (
     <>
       <BackLink />
@@ -23,6 +25,9 @@ export default async function Details({ params }: { params: Promise<{ id: string
             <strong>{price(item.priceRub)}</strong>
             <FavoriteButton full id={item.id} ownerId={item.ownerId} />
           </div>
+          {item.ownerId && item.ownerId !== user?.id && (
+            <Link className="primary contactSeller" href={"/chats?listing=" + item.id}>Написать продавцу</Link>
+          )}
           <dl>
             {item.condition && <><dt>Состояние</dt><dd>{item.condition}</dd></>}
             <dt>Город</dt>

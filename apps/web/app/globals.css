@@ -237,3 +237,6 @@ dialog::backdrop { background: #10193570; }
   .account { width: 100%; justify-content: flex-end; }
   .account a:first-child { margin-right: auto; }
 }
+
+.contactSeller { display: inline-flex; align-items: center; margin-top: 20px; }
+.contactSeller:hover { color: white; }
