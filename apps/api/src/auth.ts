@@ -81,7 +81,10 @@ auth.post("/login", async (req, res) => {
   if (!account || !await verifyPassword(password, account.passwordHash)) {
     return res.status(401).json({ message: "Неверная почта или пароль." });
   }
-  if (account.blocked) return res.status(403).json({ message: "Аккаунт заблокирован администратором." });
+  if (account.blocked) {
+    const reason = account.blockReason ? " Причина: " + account.blockReason : "";
+    return res.status(403).json({ message: "Аккаунт заблокирован администратором." + reason });
+  }
   const { id, name, role } = account;
   res.json({ user: { id, name, email, role }, ...await startSession(id) });
 });

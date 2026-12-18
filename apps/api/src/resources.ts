@@ -118,7 +118,7 @@ resources.get("/stats", requireAdmin, async (_req, res) => {
 resources.get("/users", requireAdmin, async (_req, res) => {
   const users = await db.user.findMany({
     where: { role: "USER" },
-    select: { id: true, name: true, email: true, blocked: true },
+    select: { id: true, name: true, email: true, blocked: true, blockReason: true },
     orderBy,
   });
   res.set("Cache-Control", "no-store").json(users);
@@ -126,10 +126,15 @@ resources.get("/users", requireAdmin, async (_req, res) => {
 
 resources.patch("/users/:id", requireAdmin, async (req, res) => {
   const userId = listingId.parse(req.params.id);
-  const { blocked } = z.strictObject({ blocked: z.boolean() }).parse(req.body);
+  const change = z.discriminatedUnion("blocked", [
+    z.strictObject({ blocked: z.literal(true), reason: z.string().trim().min(1).max(500).regex(/^[^\0]+$/) }),
+    z.strictObject({ blocked: z.literal(false) }),
+  ]).parse(req.body);
   await db.user.update({
     where: { id: userId, role: "USER" },
-    data: { blocked, sessions: blocked ? { deleteMany: {} } : undefined },
+    data: change.blocked
+      ? { blocked: true, blockReason: change.reason, sessions: { deleteMany: {} } }
+      : { blocked: false, blockReason: null },
     select: { id: true },
   });
   res.sendStatus(204);

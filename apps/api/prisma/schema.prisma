@@ -54,6 +54,7 @@ model User {
   email        String    @unique
   passwordHash String
   blocked      Boolean    @default(false)
+  blockReason  String?    @db.VarChar(500)
   role         Role      @default(USER)
   chats        Chat[]
   messages     Message[]

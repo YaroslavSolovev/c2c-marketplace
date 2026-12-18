@@ -1,0 +1,1 @@
+ALTER TABLE "User" ADD COLUMN "blockReason" VARCHAR(500);

@@ -84,3 +84,8 @@
   font: inherit;
 }
 .list li div { overflow-wrap: anywhere; }
+
+.decision { display: flex; flex-wrap: wrap; align-items: center; justify-content: flex-end; gap: 16px; }
+.decision button:disabled { opacity: .5; cursor: default; }
+.panel dialog { overflow-wrap: anywhere; }
+.panel dialog h2 { margin: 0; font-size: 22px; }

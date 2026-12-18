@@ -282,13 +282,13 @@ it("lets only admins suspend and restore users without losing listings or chats"
   await db.user.update({ where: { id: admin.id }, data: { role: "ADMIN" } });
   const users = "/api/users";
   const url = users + "/" + seller.id;
-  const block = { blocked: true };
+  const block = { blocked: true, reason: "  Спам  " };
   await api.get(users).expect(401);
   await api.get(users).set(buyer.headers).expect(403);
   const accounts = (await api.get(users).set(admin.headers).expect(200)).body;
   expect(ids(accounts)).not.toContain(admin.id);
   expect(accounts.find((u: { id: number }) => u.id === seller.id)).toEqual({
-    id: seller.id, name: "merchant", email: seller.login.email, blocked: false,
+    id: seller.id, name: "merchant", email: seller.login.email, blocked: false, blockReason: null,
   });
   await api.patch(url).send(block).expect(401);
   await api.patch(url).set(buyer.headers).send(block).expect(403);
@@ -301,9 +301,17 @@ it("lets only admins suspend and restore users without losing listings or chats"
   const message = { text: "Добрый день!" };
   await api.post(chat).set(buyer.headers).send(message).expect(201);
   await api.put("/api/me/favorites/" + body.id).set(buyer.headers).expect(204);
+  for (const reason of [undefined, "", "   ", "a".repeat(501)]) {
+    await api.patch(url).set(admin.headers).send({ blocked: true, reason }).expect(400);
+  }
   await api.patch(url).set(admin.headers).send(block).expect(204);
+  const updated = await api.get(users).set(admin.headers).expect(200);
+  expect(updated.body).toContainEqual(expect.objectContaining({ id: seller.id, blockReason: "Спам" }));
   await api.get("/api/auth/me").set(seller.headers).expect(401);
-  await api.post("/api/auth/login").send(seller.login).expect(403);
+  await api.post("/api/auth/login").send({ ...seller.login, password: "wrong-pass" }).expect(401);
+  await api.post("/api/auth/login").send(seller.login).expect(403, {
+    message: "Аккаунт заблокирован администратором. Причина: Спам",
+  });
   await api.get(detail).expect(404);
   await api.get("/api/sellers/" + seller.id).expect(404);
   expect(ids((await api.get(path)).body)).not.toContain(body.id);
@@ -312,6 +320,8 @@ it("lets only admins suspend and restore users without losing listings or chats"
   expect((await api.get(chat).set(buyer.headers).expect(200)).body.messages).toMatchObject([message]);
   await api.patch(url).set(admin.headers).send({ blocked: false }).expect(204);
   await api.get("/api/auth/me").set(seller.headers).expect(401);
+  const restored = await db.user.findUniqueOrThrow({ where: { id: seller.id } });
+  expect(restored.blockReason).toBeNull();
   await api.post("/api/auth/login").send(seller.login).expect(200);
   await api.get(detail).expect(200, body);
   await api.get("/api/me/favorites").set(buyer.headers).expect(200, [body]);
