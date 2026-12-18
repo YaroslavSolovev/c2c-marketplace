@@ -24,11 +24,16 @@ model Listing {
   id          Int      @id @default(autoincrement())
   title       String
   description String
+  condition   String?
+  meeting     String?
   priceRub    Int
   photo       Bytes?
   photoId     String?  @unique @db.Uuid
   createdAt   DateTime @default(now())
   updatedAt   DateTime @updatedAt
+  ownerId     Int?
+  owner       User?      @relation(fields: [ownerId], references: [id], onDelete: SetNull)
+  favorites   Favorite[]
   categoryId  Int
   cityId      Int
   category    Category @relation(fields: [categoryId], references: [id])
@@ -47,6 +52,8 @@ model User {
   passwordHash String
   role         Role      @default(USER)
   sessions     Session[]
+  listings     Listing[]
+  favorites    Favorite[]
 }
 
 model Session {
@@ -56,4 +63,14 @@ model Session {
   user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
 
   @@index([expiresAt])
+}
+
+model Favorite {
+  userId    Int
+  listingId Int
+  createdAt DateTime @default(now())
+  user      User    @relation(fields: [userId], references: [id], onDelete: Cascade)
+  listing   Listing @relation(fields: [listingId], references: [id], onDelete: Cascade)
+
+  @@id([userId, listingId])
 }

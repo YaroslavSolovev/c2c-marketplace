@@ -1,5 +1,6 @@
 "use client";
 
+import CityPicker from "../CityPicker";
 import Link from "next/link";
 import { useState, type FormEvent } from "react";
 import type { Category, City, Listing } from "../../lib/api";
@@ -7,23 +8,28 @@ import { saveRecord } from "./save";
 import styles from "./editor.module.css";
 
 type Props = {
+  personal?: boolean;
   section: "listings" | "categories" | "cities";
   item?: Listing | Category | City;
   categories: Category[];
   cities: City[];
 };
 
-export default function RecordForm({ section, item, categories, cities }: Props) {
+export default function RecordForm({ personal = false, section, item, categories, cities }: Props) {
   const [newPhoto, setNewPhoto] = useState(false);
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState("");
-  const path = "/backoffice/" + section;
+  const path = personal ? "/profile" : "/backoffice/" + section;
   const listing = item && "title" in item ? item : undefined;
 
   async function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     if (saving) return;
     const form = new FormData(event.currentTarget);
+    if (section === "listings" && !form.get("cityId")) {
+      setError("Выберите город.");
+      return;
+    }
     const file = form.get("photo");
     if (file instanceof File && file.size > 5 * 1024 * 1024) {
       setError("Фото должно быть до 5 МБ.");
@@ -32,7 +38,7 @@ export default function RecordForm({ section, item, categories, cities }: Props)
     setError("");
     setSaving(true);
     try {
-      const message = await saveRecord(section, item?.id, form);
+      const message = await saveRecord(personal ? "me/listings" : section, item?.id, form);
       if (!message) {
         window.location.replace(path + "?saved=1");
         return;
@@ -48,8 +54,8 @@ export default function RecordForm({ section, item, categories, cities }: Props)
     return (
       <div className={styles.form}>
         <p>Для объявления нужны категория и город.</p>
-        {!categories.length && <Link href="/backoffice/categories?edit=new">Добавить категорию</Link>}
-        {!cities.length && <Link href="/backoffice/cities?edit=new">Добавить город</Link>}
+        {!personal && !categories.length && <Link href="/backoffice/categories?edit=new">Добавить категорию</Link>}
+        {!personal && !cities.length && <Link href="/backoffice/cities?edit=new">Добавить город</Link>}
         <Link href={path}>К списку объявлений</Link>
       </div>
     );
@@ -57,11 +63,17 @@ export default function RecordForm({ section, item, categories, cities }: Props)
 
   return (
     <form className={styles.form} onSubmit={submit}>
-      <h2>{item ? "Редактирование" : "Новая запись"}</h2>
+      <h2>{item ? "Редактирование" : personal ? "Новое объявление" : "Новая запись"}</h2>
       {section === "listings" ? (
         <>
           <label>Заголовок
             <input name="title" defaultValue={listing?.title} maxLength={200} required />
+          </label>
+          <label>Состояние
+            <input name="condition" defaultValue={listing?.condition ?? ""} placeholder="Например, есть следы использования" maxLength={200} />
+          </label>
+          <label>Где и как забрать
+            <input name="meeting" defaultValue={listing?.meeting ?? ""} placeholder="Район, метро или условия доставки" maxLength={200} />
           </label>
           <label>Описание
             <textarea name="description" defaultValue={listing?.description} maxLength={10000} rows={5} required />
@@ -88,12 +100,8 @@ export default function RecordForm({ section, item, categories, cities }: Props)
               {categories.map(c => <option key={c.id} value={c.id}>{c.name}</option>)}
             </select>
           </label>
-          <label>Город
-            <select name="cityId" defaultValue={listing?.city.id ?? ""} required>
-              <option value="">Выберите город</option>
-              {cities.map(c => <option key={c.id} value={c.id}>{c.name}, {c.region}</option>)}
-            </select>
-          </label>
+          <div>Город</div>
+          <CityPicker cities={cities} initial={listing?.city.id} required />
         </>
       ) : (
         <>
@@ -109,7 +117,7 @@ export default function RecordForm({ section, item, categories, cities }: Props)
       )}
       {error && <p role="alert" className={styles.error}>{error}</p>}
       <div className={styles.actions}>
-        <button type="submit" disabled={saving}>{saving ? "Сохранение…" : "Сохранить"}</button>
+        <button type="submit" disabled={saving}>{saving ? "Сохранение…" : personal && !item ? "Опубликовать" : "Сохранить"}</button>
         <Link href={path}>Отмена</Link>
       </div>
     </form>

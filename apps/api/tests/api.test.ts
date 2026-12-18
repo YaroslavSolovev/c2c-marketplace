@@ -132,7 +132,7 @@ it("keeps admin routes private and invalidates sessions on logout", async () => 
   await api.post("/api/auth/register").send({ ...account, email: "test@example.org" }).expect(409);
   await api.post("/api/auth/login").send({ email: account.email, password: "wrong-pass" }).expect(401);
   const headers = { Authorization: "Bearer " + body.token };
-  await api.get("/api/auth/me").set(headers).expect(200, body.user);
+  await api.get("/api/auth/me").set(headers).expect(200, { ...body.user, favoriteIds: [] });
   await api.get("/api/stats").expect(401);
   await api.get("/api/stats").set(headers).expect(403);
   for (const route of ["/api/listings", "/api/cities", "/api/categories"]) {
@@ -143,4 +143,35 @@ it("keeps admin routes private and invalidates sessions on logout", async () => 
   }
   await api.post("/api/auth/logout").set(headers).expect(204);
   await api.get("/api/auth/me").set(headers).expect(401);
+});
+
+it("isolates personal listings and favorites between accounts", async () => {
+  async function register(email: string) {
+    const { body } = await api.post("/api/auth/register")
+      .send({ name: "Иван", email, password: "example-pass" }).expect(201);
+    return { Authorization: "Bearer " + body.token };
+  }
+  const seller = await register("seller@example.org");
+  const buyer = await register("buyer@example.org");
+  const mine = "/api/me/listings";
+  const favorites = "/api/me/favorites";
+  const input = { title: "Книга", description: "Новая", priceRub: 0, cityId: 1, categoryId: 1 };
+  await api.post(mine).send(input).expect(401);
+  await api.post(mine).set(seller).send({ ...input, ownerId: 2 }).expect(400);
+  const { body } = await api.post(mine).set(seller).send(input).expect(201);
+  const url = mine + "/" + body.id;
+  await api.get(mine).set(buyer).expect(200, []);
+  await api.patch(url).set(buyer).send({ title: "Чужая" }).expect(404);
+  await api.patch(url).set(seller).send({ priceRub: 200 }).expect(200);
+  const changed = await api.get(path + "/" + body.id).expect(200);
+  expect(changed.body).toMatchObject({ title: "Книга", priceRub: 200 });
+  const link = favorites + "/" + body.id;
+  await api.put(link).expect(401);
+  await api.put(link).set(seller).expect(400);
+  await api.put(link).set(buyer).expect(204);
+  await api.put(link).set(buyer).expect(204);
+  await api.delete(link).set(seller).expect(204);
+  await api.get(favorites).set(buyer).expect(200, [changed.body]);
+  await api.delete(link).set(buyer).expect(204);
+  await api.get(favorites).set(buyer).expect(200, []);
 });

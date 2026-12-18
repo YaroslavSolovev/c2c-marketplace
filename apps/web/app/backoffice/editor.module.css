@@ -35,7 +35,7 @@
 .list p { margin-top: 6px; }
 .form { display: flex; flex-direction: column; padding: clamp(16px, 4vw, 32px); gap: 20px; }
 .form label { display: grid; grid-template-columns: minmax(0, 1fr); height: auto; padding: 0; border: 0; font-weight: 550; }
-.form input, .form textarea, .form select {
+.form label input, .form textarea, .form select {
   width: 100%;
   min-height: 44px;
   height: auto;
@@ -53,4 +53,9 @@
 
 .preview { max-width: 100%; width: 280px; max-height: 220px; object-fit: contain; }
 .form .remove { display: flex; align-items: center; }
-.remove input { width: 18px; min-height: 18px; }
+.form .remove input { width: 18px; min-height: 18px; }
+
+.form :global(.cityTrigger) { border: 1px solid #bec3cf; border-radius: 8px; padding: 0 12px; }
+.form :global(.region) { margin-top: 6px; }
+.form label { gap: 8px; }
+.form { box-shadow: 0 10px 40px #1a284308; }

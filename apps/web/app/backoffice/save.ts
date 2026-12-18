@@ -3,7 +3,7 @@
 import { authHeaders } from "../../lib/session";
 
 export async function saveRecord(section: string, id: number | undefined, form: FormData) {
-  if (!["listings", "categories", "cities"].includes(section)) {
+  if (!["me/listings", "listings", "categories", "cities"].includes(section)) {
     throw new Error("Неизвестный раздел");
   }
   if (id !== undefined && (!Number.isSafeInteger(id) || id < 1)) {
@@ -20,9 +20,11 @@ export async function saveRecord(section: string, id: number | undefined, form: 
     photo = null;
   }
 
-  const body = section === "listings" ? {
+  const body = section === "listings" || section === "me/listings" ? {
     photo,
     title: data.title,
+    condition: String(data.condition ?? "").trim() || null,
+    meeting: String(data.meeting ?? "").trim() || null,
     description: data.description,
     priceRub: data.priceRub === "" ? null : Number(data.priceRub),
     categoryId: Number(data.categoryId),
@@ -39,7 +41,8 @@ export async function saveRecord(section: string, id: number | undefined, form: 
   });
 
   if (response.ok) return null;
-  if (response.status === 401 || response.status === 403) return "Войдите как администратор.";
+  if (response.status === 401) return "Войдите в аккаунт повторно.";
+  if (response.status === 403) return "Войдите как администратор.";
   if (response.status === 404) return "Запись не найдена. Вернитесь к списку.";
   if (response.status === 400) {
     const { errors } = await response.json();

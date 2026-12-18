@@ -4,6 +4,7 @@ import { notFound } from "next/navigation";
 import { Pencil, Plus } from "lucide-react";
 import { getData, price, type Category, type City, type Listing } from "../../../lib/api";
 import { ApiError } from "../../states";
+import CityDirectory from "../../CityDirectory";
 import RecordForm from "../RecordForm";
 import styles from "../editor.module.css";
 
@@ -46,6 +47,7 @@ export default async function Records({ params, searchParams }: Props) {
         <>
           {saved === "1" && <p role="status" className={styles.success}>Запись сохранена</p>}
           {!records.length && <p>Записей пока нет.</p>}
+          {section === "cities" ? <CityDirectory cities={records as City[]} edit /> : (
           <ul className={styles.list}>
             {records.map(item => (
               <li key={item.id}>
@@ -57,7 +59,7 @@ export default async function Records({ params, searchParams }: Props) {
                 <Link href={path + "?edit=" + item.id}><Pencil size={16} />Редактировать</Link>
               </li>
             ))}
-          </ul>
+          </ul>)}
         </>
       )}
     </div>

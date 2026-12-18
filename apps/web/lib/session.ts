@@ -5,7 +5,7 @@ import { redirect } from "next/navigation";
 export const apiBase = process.env.API_BASE_URL ?? "http://127.0.0.1:4000";
 export const cookieName = "market_session";
 
-type User = { id: number; name: string; email: string; role: "USER" | "ADMIN" };
+type User = { favoriteIds: number[]; id: number; name: string; email: string; role: "USER" | "ADMIN" };
 
 export async function authHeaders(): Promise<Record<string, string>> {
   const token = (await cookies()).get(cookieName)?.value;

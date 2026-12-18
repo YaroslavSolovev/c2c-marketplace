@@ -4,7 +4,11 @@ export type Category = { id: number; name: string };
 export type City = { id: number; name: string; region: string };
 export type Listing = {
   id: number;
+  ownerId: number | null;
   title: string;
+  condition: string | null;
+  meeting: string | null;
+  createdAt: string;
   description: string;
   priceRub: number;
   photoId: string | null;

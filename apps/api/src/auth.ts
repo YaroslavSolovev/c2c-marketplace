@@ -39,6 +39,14 @@ async function currentUser(req: Request) {
   return session && session.expiresAt > new Date() ? session.user : null;
 }
 
+export const requireUser: RequestHandler = async (req, res, next) => {
+  const user = await currentUser(req);
+  if (!user) return res.status(401).json({ message: "Войдите в аккаунт." });
+  res.locals.user = user;
+  res.set("Cache-Control", "no-store");
+  next();
+};
+
 export const requireAdmin: RequestHandler = async (req, res, next) => {
   const user = await currentUser(req);
   if (!user) return res.status(401).json({ message: "Войдите в аккаунт." });
@@ -75,10 +83,10 @@ auth.post("/login", async (req, res) => {
   res.json({ user: { id, name, email, role }, ...await startSession(id) });
 });
 
-auth.get("/me", async (req, res) => {
-  const user = await currentUser(req);
-  if (!user) return res.sendStatus(401);
-  res.json(user);
+auth.get("/me", requireUser, async (_req, res) => {
+  const user = res.locals.user;
+  const rows = await db.favorite.findMany({ where: { userId: user.id }, select: { listingId: true } });
+  res.json({ ...user, favoriteIds: rows.map(row => row.listingId) });
 });
 
 auth.post("/logout", async (req, res) => {

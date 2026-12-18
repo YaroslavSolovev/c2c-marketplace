@@ -1,12 +1,13 @@
 import { currentUser } from "../lib/session";
 import { logout } from "./(auth)/actions";
 import Link from "next/link";
-import { Settings, Tickets } from "lucide-react";
+import { AccountProvider } from "./favorites/FavoriteButton";
+import { Settings, Heart, UserRound } from "lucide-react";
 import type { ReactNode } from "react";
 import "@fontsource-variable/inter";
 import "./globals.css";
 
-export const metadata = { title: "Местно — доска объявлений" };
+export const metadata = { title: "c2c marketplace" };
 
 export default async function Layout({ children }: { children: ReactNode }) {
   const user = await currentUser();
@@ -15,18 +16,20 @@ export default async function Layout({ children }: { children: ReactNode }) {
       <body>
         <header>
           <nav aria-label="Основная навигация">
-            <Link className="brand" href="/listings"><Tickets size={32} />Местно</Link>
+            <Link className="brand" href="/listings">c2c marketplace</Link>
             <div className="menu">
               <Link href="/listings">Объявления</Link>
               <Link href="/categories">Категории</Link>
               <Link href="/cities">Города</Link>
             </div>
             <div className="account">
+              <Link className="accountLink" href="/favorites" aria-label="Избранное" title="Избранное"><Heart size={20} /></Link>
               {user ? (
                 <>
-                  {user.role === "ADMIN"
-                    ? <Link className="editor" href="/backoffice"><Settings size={17} />Бэкофис</Link>
-                    : <span className="username" title={user.name}>{user.name}</span>}
+                  {user.role === "ADMIN" && <Link className="editor" href="/backoffice" aria-label="Бэкофис"><Settings size={17} /><span>Бэкофис</span></Link>}
+                  <Link className="accountLink" href="/profile" aria-label="Личный кабинет" title="Личный кабинет">
+                    <UserRound size={19} /><span className="username">{user.name}</span>
+                  </Link>
                   <form action={logout}><button>Выйти</button></form>
                 </>
               ) : (
@@ -38,7 +41,9 @@ export default async function Layout({ children }: { children: ReactNode }) {
             </div>
           </nav>
         </header>
-        <main>{children}</main>
+        <AccountProvider account={user && { id: user.id, favoriteIds: user.favoriteIds }}>
+          <main>{children}</main>
+        </AccountProvider>
       </body>
     </html>
   );

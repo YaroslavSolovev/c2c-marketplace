@@ -1,4 +1,4 @@
-import { requireAdmin } from "./auth.js";
+import { requireAdmin, requireUser } from "./auth.js";
 import { Router } from "express";
 import { z } from "zod";
 import { photoFields } from "./photo.js";
@@ -11,6 +11,8 @@ const category = z.strictObject({ name: text });
 const city = z.strictObject({ name: text, region: text });
 const listing = z.strictObject({
   title: text,
+  condition: text.nullable().optional(),
+  meeting: text.nullable().optional(),
   description: z.string().trim().min(1).max(10000).regex(/^[^\0]*$/),
   photo: z.base64().nullable().optional(),
   priceRub: z.int32().nonnegative(),
@@ -106,4 +108,56 @@ resources.get("/stats", requireAdmin, async (_req, res) => {
   ]);
 
   res.json({ listings, categories, cities });
+});
+
+// Личные данные всегда привязаны к текущей сессии.
+resources.use("/me", requireUser);
+
+resources.get("/me/listings", async (_req, res) => {
+  const ownerId = res.locals.user.id;
+  res.json(await db.listing.findMany({ where: { ownerId }, include, orderBy }));
+});
+
+resources.post("/me/listings", async (req, res) => {
+  const { photo, ...fields } = listing.parse(req.body);
+  const data = { ...fields, ownerId: res.locals.user.id, ...await photoFields(photo) };
+  res.status(201).json(await db.listing.create({ data, include }));
+});
+
+const listingId = z.string().regex(/^[1-9]\d*$/).transform(Number).pipe(id);
+
+resources.patch("/me/listings/:id", async (req, res) => {
+  const where = { id: listingId.parse(req.params.id), ownerId: res.locals.user.id };
+  const changes = listing.partial().parse(req.body);
+  if (!Object.keys(changes).length) return res.status(400).json({ message: "Нет изменений." });
+  const { photo, ...fields } = changes;
+  const data = { ...fields, ...await photoFields(photo) };
+  res.json(await db.listing.update({ where, data, include }));
+});
+
+resources.get("/me/favorites", async (_req, res) => {
+  const favorites = await db.favorite.findMany({
+    where: { userId: res.locals.user.id },
+    orderBy: { createdAt: "desc" },
+    select: { listing: { include } },
+  });
+  res.json(favorites.map(row => row.listing));
+});
+
+resources.put("/me/favorites/:id", async (req, res) => {
+  const userId = res.locals.user.id;
+  const id = listingId.parse(req.params.id);
+  const item = await db.listing.findUniqueOrThrow({ where: { id }, select: { ownerId: true } });
+  if (item.ownerId === userId) {
+    return res.status(400).json({ message: "Нельзя добавить своё объявление." });
+  }
+  await db.favorite.createMany({ data: [{ userId, listingId: id }], skipDuplicates: true });
+  res.sendStatus(204);
+});
+
+resources.delete("/me/favorites/:id", async (req, res) => {
+  await db.favorite.deleteMany({
+    where: { userId: res.locals.user.id, listingId: listingId.parse(req.params.id) },
+  });
+  res.sendStatus(204);
 });
