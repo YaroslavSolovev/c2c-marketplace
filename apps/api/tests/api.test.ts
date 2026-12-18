@@ -107,7 +107,7 @@ it("keeps health, stats, directories and listing writes compatible", async ({ on
   const result = await api.post("/api/auth/login").send(login).expect(200);
   const headers = { Authorization: "Bearer " + result.body.token };
   await api.get("/api/health").expect(200, { status: "ok" });
-  await api.get("/api/stats").set(headers).expect(200, { listings: 7, cities: 2, categories: 2 });
+  await api.get("/api/stats").set(headers).expect(200, { listings: 7, cities: 2, categories: 2, pendingReports: 0 });
   for (const [resource, input] of [
     ["categories", { name: "Книги" }], ["cities", { name: "Казань", region: "Татарстан" }],
   ] as const) {
@@ -326,4 +326,55 @@ it("lets only admins suspend and restore users without losing listings or chats"
   await api.get(detail).expect(200, body);
   await api.get("/api/me/favorites").set(buyer.headers).expect(200, [body]);
   await api.post(chat).set(buyer.headers).send(message).expect(201);
+});
+
+it("keeps reports private and applies each moderation decision once", async () => {
+  async function account(name: string) {
+    const { body } = await api.post("/api/auth/register")
+      .send({ name, email: name + "@example.test", password: "example-pass" }).expect(201);
+    return { id: body.user.id, headers: { Authorization: "Bearer " + body.token } };
+  }
+  const admin = await account("reviewer");
+  const user = await account("reporter");
+  const owner = await account("seller2");
+  await db.user.update({ where: { id: admin.id }, data: { role: "ADMIN" } });
+  const { body } = await api.post("/api/me/listings").set(owner.headers)
+    .send({ title: "Кофеварка", description: "Новая", priceRub: 800, cityId: 1, categoryId: 1 }).expect(201);
+  const reports = "/api/reports";
+  const input = { listingId: body.id, reason: "Требуют предоплату" };
+  const submit = () => api.post(reports).set(user.headers).send(input);
+  await api.post(reports).send(input).expect(401);
+  await api.post(reports).set(owner.headers).send(input).expect(400);
+  for (const reason of ["  ", "x".repeat(1001)]) {
+    await api.post(reports).set(user.headers).send({ ...input, reason }).expect(400);
+  }
+  await api.post(reports).set(user.headers).send({ ...input, reporterId: admin.id }).expect(400);
+  const attempts = await Promise.all([submit(), submit()]);
+  expect(attempts.map(r => r.status).sort()).toEqual([201, 409]);
+  await api.get(reports).expect(401);
+  await api.get(reports).set(owner.headers).expect(403);
+  await api.get(reports + "?view=history").set(user.headers).expect(403);
+  const queue = async () => (await api.get(reports).set(admin.headers).expect(200)).body;
+  const [first] = await queue();
+  expect(first).toMatchObject({ ...input, reporterId: user.id, status: "PENDING" });
+  expect((await api.get("/api/stats").set(admin.headers)).body.pendingReports).toBe(1);
+  const firstUrl = reports + "/" + first.id;
+  await api.patch(firstUrl).set(user.headers).send({ status: "UPHELD" }).expect(403);
+  await api.patch(firstUrl).set(admin.headers).send({ status: "PENDING" }).expect(400);
+  await api.patch(firstUrl).set(admin.headers).send({ status: "DISMISSED" }).expect(204);
+  await api.patch(firstUrl).set(admin.headers).send({ status: "UPHELD" }).expect(404);
+  await api.get(path + "/" + body.id).expect(200, body);
+  await submit().expect(201);
+  const [second] = await queue();
+  const decide = () => api.patch(reports + "/" + second.id).set(admin.headers).send({ status: "UPHELD" });
+  const decisions = await Promise.all([decide(), decide()]);
+  expect(decisions.map(r => r.status).sort()).toEqual([204, 404]);
+  await api.get(path + "/" + body.id).expect(404);
+  await submit().expect(404);
+  expect(await queue()).toEqual([]);
+  const history = await api.get(reports + "?view=history").set(admin.headers).expect(200);
+  expect(history.body).toMatchObject([
+    { status: "UPHELD", reviewerId: admin.id, reviewedAt: expect.any(String) },
+    { status: "DISMISSED", reviewerId: admin.id },
+  ]);
 });

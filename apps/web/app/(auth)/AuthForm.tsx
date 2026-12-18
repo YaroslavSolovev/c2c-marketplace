@@ -8,6 +8,7 @@ import { signIn } from "./actions";
 export default function AuthForm({ mode }: { mode: "login" | "register" }) {
   const params = useSearchParams();
   const listing = params.get("listing");
+  const report = params.get("report");
   const favorite = params.get("favorite");
   const buyer = params.get("buyer");
   const query = params.size ? "?" + params.toString() : "";
@@ -17,6 +18,7 @@ export default function AuthForm({ mode }: { mode: "login" | "register" }) {
   return (
     <form className="authCard" action={action}>
       {listing && <input type="hidden" name="listing" value={listing} />}
+      {report && <input type="hidden" name="report" value={report} />}
       {favorite && <input type="hidden" name="favorite" value={favorite} />}
       {buyer && <input type="hidden" name="buyer" value={buyer} />}
       <h1>{register ? "Регистрация" : "Вход в аккаунт"}</h1>

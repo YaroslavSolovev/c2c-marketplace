@@ -106,13 +106,14 @@ resources.get("/photos/:id", async (req, res) => {
 });
 
 resources.get("/stats", requireAdmin, async (_req, res) => {
-  const [listings, categories, cities] = await Promise.all([
+  const [listings, categories, cities, pendingReports] = await Promise.all([
     db.listing.count({ where: visibleListing }),
     db.category.count(),
     db.city.count(),
+    db.report.count({ where: { status: "PENDING" } }),
   ]);
 
-  res.json({ listings, categories, cities });
+  res.json({ listings, categories, cities, pendingReports });
 });
 
 resources.get("/users", requireAdmin, async (_req, res) => {

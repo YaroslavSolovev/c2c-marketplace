@@ -89,3 +89,21 @@
 .decision button:disabled { opacity: .5; cursor: default; }
 .panel dialog { overflow-wrap: anywhere; }
 .panel dialog h2 { margin: 0; font-size: 22px; }
+
+.flag { display: flex; align-items: center; gap: 7px; color: var(--muted); font-size: 14px; margin-top: 12px; min-height: 40px; }
+.flag:hover { color: #b42318; }
+.tabs { display: flex; gap: 8px; flex-wrap: wrap; }
+.tabs a { padding: 10px 12px; border-radius: 10px; font-size: 15px; }
+.tabs a[aria-current] { color: white; background: var(--blue); }
+.report {
+  display: grid;
+  gap: 10px;
+  margin-bottom: 16px;
+  padding: clamp(16px, 3vw, 24px);
+  border: 1px solid var(--line);
+  border-radius: 16px;
+  overflow-wrap: anywhere;
+}
+.report h2 { font-size: 20px; margin: 0; }
+.report p { white-space: pre-wrap; color: var(--ink); background: var(--soft); border-radius: 10px; padding: 14px; }
+.report .decision { justify-content: flex-start; }

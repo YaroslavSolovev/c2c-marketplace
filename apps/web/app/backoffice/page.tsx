@@ -7,6 +7,7 @@ type Stats = {
   listings: number;
   categories: number;
   cities: number;
+  pendingReports: number;
 };
 
 export const metadata = { title: "Бэкофис" };
@@ -18,7 +19,10 @@ export default async function Backoffice() {
   return (
     <>
       <h1>Бэкофис</h1>
-      <Link href="/backoffice/users">Пользователи</Link>
+      <div className="personalActions">
+        <Link href="/backoffice/users">Пользователи</Link>
+        <Link href="/backoffice/reports">Жалобы{stats && " · " + stats.pendingReports}</Link>
+      </div>
       {stats ? (
         <section aria-label="Статистика каталога">
           <div className="results"><h2>Записи на сайте</h2></div>

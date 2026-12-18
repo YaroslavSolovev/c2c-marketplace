@@ -37,6 +37,7 @@ model Listing {
   ownerId     Int?
   owner       User?      @relation(fields: [ownerId], references: [id], onDelete: SetNull)
   favorites   Favorite[]
+  reports     Report[]
   categoryId  Int
   cityId      Int
   category    Category @relation(fields: [categoryId], references: [id])
@@ -61,6 +62,8 @@ model User {
   sessions     Session[]
   listings     Listing[]
   favorites    Favorite[]
+  reports      Report[] @relation("Reporter")
+  reviews      Report[] @relation("Reviewer")
 }
 
 model Session {
@@ -105,4 +108,26 @@ model Message {
   sender    User     @relation(fields: [senderId], references: [id], onDelete: Cascade)
 
   @@index([chatId, id])
+}
+
+enum ReportStatus {
+  PENDING
+  DISMISSED
+  UPHELD
+}
+
+model Report {
+  id         Int          @id @default(autoincrement())
+  listingId  Int
+  reporterId Int
+  reviewerId Int?
+  reason     String       @db.VarChar(1000)
+  status     ReportStatus @default(PENDING)
+  createdAt  DateTime     @default(now())
+  reviewedAt DateTime?
+  listing    Listing      @relation(fields: [listingId], references: [id])
+  reporter   User         @relation("Reporter", fields: [reporterId], references: [id])
+  reviewer   User?        @relation("Reviewer", fields: [reviewerId], references: [id])
+
+  @@index([status, createdAt])
 }

@@ -4,6 +4,7 @@ import { Prisma } from "@prisma/client";
 import { ZodError } from "zod";
 import { chats } from "./chats.js";
 import { auth } from "./auth.js";
+import { reports } from "./reports.js";
 import { resources } from "./resources.js";
 
 export const app = express();
@@ -15,6 +16,7 @@ app.get("/api/health", (_request, response) => {
 });
 app.use("/api/auth", auth);
 app.use("/api/chats", chats);
+app.use("/api/reports", reports);
 app.use("/api", resources);
 app.use((_req, res) => {
   res.status(404).json({ message: "Маршрут не найден." });

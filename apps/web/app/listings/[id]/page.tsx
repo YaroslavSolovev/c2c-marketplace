@@ -1,3 +1,4 @@
+import ReportListing from "../ReportListing";
 import ContactSeller from "../../sellers/ContactSeller";
 import { currentUser } from "../../../lib/session";
 import FavoriteButton from "../../favorites/FavoriteButton";
@@ -55,6 +56,7 @@ export default async function Details({ params }: { params: Promise<{ id: string
           <small>№ {item.id} · <time dateTime={item.createdAt}>{new Date(item.createdAt).toLocaleDateString("ru-RU", {
             day: "numeric", month: "long", year: "numeric", timeZone: "Europe/Moscow",
           })}</time></small>
+          {user?.id !== item.ownerId && <ReportListing key={id} listingId={item.id} loggedIn={!!user} />}
         </div>
       </article>
     </>
