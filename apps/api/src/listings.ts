@@ -2,7 +2,7 @@ import { Prisma } from "@prisma/client";
 import { z } from "zod";
 import { db } from "./db.js";
 
-export const listingInclude = { category: true, city: true } as const;
+export const listingInclude = { category: true, city: true, owner: { select: { name: true } } } as const;
 
 const positive = z.string().regex(/^[1-9]\d*$/).transform(Number).pipe(z.int32().positive());
 const price = z.string().regex(/^\d+$/).transform(Number).pipe(z.int32().nonnegative());

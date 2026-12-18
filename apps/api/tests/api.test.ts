@@ -165,6 +165,10 @@ it("isolates personal listings and favorites between accounts", async () => {
   await api.patch(url).set(seller).send({ priceRub: 200 }).expect(200);
   const changed = await api.get(path + "/" + body.id).expect(200);
   expect(changed.body).toMatchObject({ title: "Книга", priceRub: 200 });
+  expect(changed.body.owner).toEqual({ name: "Иван" });
+  const profile = await api.get("/api/sellers/" + changed.body.ownerId).expect(200);
+  expect(profile.body).toEqual({ id: changed.body.ownerId, name: "Иван", listings: [changed.body] });
+  await api.get("/api/sellers/999999").expect(404);
   const link = favorites + "/" + body.id;
   await api.put(link).expect(401);
   await api.put(link).set(seller).expect(400);

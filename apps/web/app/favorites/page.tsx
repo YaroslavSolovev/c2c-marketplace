@@ -11,7 +11,7 @@ export default async function Favorites() {
   if (!items) return <ApiError />;
   return (
     <>
-      <Link href="/profile">← Личный кабинет</Link>
+      <Link href="/profile">Личный кабинет</Link>
       <div className="catalogHeading"><h1>Избранное <small>{items.length}</small></h1></div>
       {!items.length && <p>Здесь появятся объявления, которые вы отметите сердечком. <Link href="/listings">В каталог</Link></p>}
       <div className="grid">

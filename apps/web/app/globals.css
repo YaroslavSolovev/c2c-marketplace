@@ -238,5 +238,19 @@ dialog::backdrop { background: #10193570; }
   .account a:first-child { margin-right: auto; }
 }
 
-.contactSeller { display: inline-flex; align-items: center; margin-top: 20px; }
+.sellerBox, .sellerIdentity, .contactSeller { display: flex; align-items: center; gap: 12px; }
+.sellerBox { margin-top: 22px; background: var(--soft); padding: 16px; border-radius: 16px; justify-content: space-between; flex-wrap: wrap; }
+.sellerIdentity { min-width: 0; overflow-wrap: anywhere; }
+.sellerIdentity b { color: var(--ink); font-size: 17px; }
+.sellerIdentity:hover b { color: var(--blue); }
+.sellerBox small { display: block; font-size: 13px; margin-top: 4px; }
+.sellerAvatar { display: grid; place-items: center; flex: 0 0 46px; height: 46px; background: #dfe8ff; color: #234bcc; border-radius: 50%; font-size: 20px; font-weight: 650; text-transform: uppercase; }
+.contactSeller { justify-content: center; padding: 0 16px; font-size: 15px; gap: 8px; }
+.sellerProfile { padding: 24px; }
+.sellerProfile h1 { margin: 4px 0 0; font-size: 28px; }
+.sellerProfile > div:last-child { overflow-wrap: anywhere; }
+@media (max-width: 540px) {
+  .sellerBox > * { width: 100%; }
+}
+
 .contactSeller:hover { color: white; }

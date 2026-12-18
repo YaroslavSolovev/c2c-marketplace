@@ -52,7 +52,7 @@ export default async function Chats({ searchParams }: Props) {
   const seller = user.id !== buyerId;
   return (
     <section className={styles.panel} key={listing + "-" + buyerId}>
-      <Link href="/chats">← Все сообщения</Link>
+      <Link href="/chats">Все сообщения</Link>
       <Link className={styles.row} href={"/listings/" + listing}>
         {chat.listing.photoId && <img src={"/photos/" + chat.listing.photoId} alt="" />}
         <div>

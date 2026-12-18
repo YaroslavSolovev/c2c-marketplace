@@ -1,3 +1,4 @@
+import ContactSeller from "../../sellers/ContactSeller";
 import { currentUser } from "../../../lib/session";
 import FavoriteButton from "../../favorites/FavoriteButton";
 import Link from "next/link";
@@ -25,9 +26,15 @@ export default async function Details({ params }: { params: Promise<{ id: string
             <strong>{price(item.priceRub)}</strong>
             <FavoriteButton full id={item.id} ownerId={item.ownerId} />
           </div>
-          {item.ownerId && item.ownerId !== user?.id && (
-            <Link className="primary contactSeller" href={"/chats?listing=" + item.id}>Написать продавцу</Link>
-          )}
+          {item.owner ? (
+            <div className="sellerBox">
+              <Link className="sellerIdentity" href={`/sellers/${item.ownerId}`}>
+                <span className="sellerAvatar" aria-hidden>{item.owner.name[0]}</span>
+                <div><b>{item.owner.name}</b><small>Профиль продавца</small></div>
+              </Link>
+              {item.ownerId !== user?.id && <ContactSeller listingId={item.id} />}
+            </div>
+          ) : <p>Продавец недоступен</p>}
           <dl>
             {item.condition && <><dt>Состояние</dt><dd>{item.condition}</dd></>}
             <dt>Город</dt>

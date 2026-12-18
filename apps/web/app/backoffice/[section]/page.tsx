@@ -36,7 +36,7 @@ export default async function Records({ params, searchParams }: Props) {
 
   return (
     <div className={styles.panel}>
-      <Link href="/backoffice">← Бэкофис</Link>
+      <Link href="/backoffice">Бэкофис</Link>
       <div className={styles.heading}>
         <h1>{titles[section]}</h1>
         {!showForm && <Link className={styles.add} href={path + "?edit=new"}><Plus size={18} />Добавить</Link>}

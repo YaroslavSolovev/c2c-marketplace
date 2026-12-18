@@ -5,6 +5,7 @@ export type City = { id: number; name: string; region: string };
 export type Listing = {
   id: number;
   ownerId: number | null;
+  owner: { name: string } | null;
   title: string;
   condition: string | null;
   meeting: string | null;
@@ -24,7 +25,7 @@ export async function getData<T>(path: string, headers?: HeadersInit): Promise<T
     signal: AbortSignal.timeout(5000),
   }).catch(() => null);
 
-  if (response?.status === 404 && path.startsWith("listings/")) notFound();
+  if (response?.status === 404 && (path.startsWith("listings/") || path.startsWith("sellers/"))) notFound();
   if (!response?.ok) return null;
   return response.json().catch(() => null);
 }

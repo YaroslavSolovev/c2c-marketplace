@@ -23,7 +23,7 @@ const listing = z.strictObject({
 type Resource<T> = {
   list(query: unknown): Promise<unknown>;
   get(id: number): Promise<unknown>;
-  create(data: T): Promise<unknown>;
+  create(data: T, userId: number): Promise<unknown>;
   update(id: number, data: Partial<T>): Promise<unknown>;
 };
 
@@ -47,7 +47,7 @@ function routes<T extends object>(
   });
   router.post("/", requireAdmin, async (req, res) => {
     const data = schema.parse(req.body);
-    res.status(201).json(await resource.create(data));
+    res.status(201).json(await resource.create(data, res.locals.user.id));
   });
   router.patch("/:id", requireAdmin, async (req, res) => {
     const data = patch.parse(req.body);
@@ -80,8 +80,8 @@ resources.use("/cities", routes(city, city.partial(), {
 resources.use("/listings", routes(listing, listing.partial(), {
   list: listListings,
   get: (id) => db.listing.findUniqueOrThrow({ where: { id }, include }),
-  create: async ({ photo, ...fields }) => {
-    const data = { ...fields, ...await photoFields(photo) };
+  create: async ({ photo, ...fields }, ownerId) => {
+    const data = { ...fields, ownerId, ...await photoFields(photo) };
     return db.listing.create({ data, include });
   },
   update: async (id, { photo, ...fields }) => {
@@ -112,6 +112,15 @@ resources.get("/stats", requireAdmin, async (_req, res) => {
 
 // Личные данные всегда привязаны к текущей сессии.
 resources.use("/me", requireUser);
+
+resources.get("/sellers/:id", async (req, res) => {
+  const sellerId = listingId.parse(req.params.id);
+  const seller = await db.user.findFirstOrThrow({
+    where: { id: sellerId, listings: { some: {} } },
+    select: { id: true, name: true, listings: { include, orderBy } },
+  });
+  res.json(seller);
+});
 
 resources.get("/me/listings", async (_req, res) => {
   const ownerId = res.locals.user.id;

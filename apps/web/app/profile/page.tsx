@@ -25,7 +25,7 @@ export default async function Profile({ searchParams }: Props) {
     if (!categories || !cities) return <ApiError />;
     return (
       <div className="personalForm">
-        <Link href="/profile">← Мои объявления</Link>
+        <Link href="/profile">Мои объявления</Link>
         <RecordForm personal section="listings" item={item} categories={categories} cities={cities} />
       </div>
     );

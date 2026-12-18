@@ -11,5 +11,5 @@ export function ApiError() {
 }
 
 export function BackLink() {
-  return <Link className="back" href="/listings">← Все объявления</Link>;
+  return <Link className="back" href="/listings">Все объявления</Link>;
 }

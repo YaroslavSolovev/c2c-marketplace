@@ -51,6 +51,7 @@ export const requireAdmin: RequestHandler = async (req, res, next) => {
   const user = await currentUser(req);
   if (!user) return res.status(401).json({ message: "Войдите в аккаунт." });
   if (user.role !== "ADMIN") return res.status(403).json({ message: "Доступ только для администратора." });
+  res.locals.user = user;
   next();
 };
 
