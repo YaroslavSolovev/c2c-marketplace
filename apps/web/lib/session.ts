@@ -12,14 +12,22 @@ export async function authHeaders(): Promise<Record<string, string>> {
   return token && /^[a-f0-9]{64}$/.test(token) ? { Authorization: "Bearer " + token } : {};
 }
 
-export const currentUser = cache(async (): Promise<User | null> => {
+export const readSession = cache(async (): Promise<User | null | undefined> => {
   const headers = await authHeaders();
   if (!headers.Authorization) return null;
   const response = await fetch(apiBase + "/api/auth/me", {
     headers, cache: "no-store", signal: AbortSignal.timeout(5000),
   }).catch(() => null);
-  return response?.ok ? response.json() : null;
+  if (response?.status === 401) return null;
+  if (!response?.ok) return undefined;
+  return response.json();
 });
+
+export async function currentUser() {
+  const user = await readSession();
+  if (user === undefined) redirect("/unavailable");
+  return user;
+}
 
 export async function requireAdmin() {
   const user = await currentUser();

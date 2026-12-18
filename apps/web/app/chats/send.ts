@@ -12,3 +12,13 @@ export async function send(listingId: number, buyerId: number, text: string) {
   });
   return response.ok;
 }
+
+export async function readMessages(listingId: number, buyerId: number, after: number) {
+  if (![listingId, buyerId, after].every(Number.isSafeInteger)) return null;
+  const path = `/api/chats/${listingId}/${buyerId}`;
+  const response = await fetch(apiBase + path + (after ? "?after=" + after : ""), {
+    headers: await authHeaders(), cache: "no-store", signal: AbortSignal.timeout(6000),
+  });
+  if (response.status === 401) return "login";
+  return response.ok ? (await response.json()).messages : null;
+}

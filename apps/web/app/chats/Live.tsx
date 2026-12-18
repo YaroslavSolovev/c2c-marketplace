@@ -3,52 +3,89 @@
 import { useRouter } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
 import { Send } from "lucide-react";
-import { send } from "./send";
+import { readMessages, send } from "./send";
 import styles from "./chat.module.css";
 
-export function LiveUpdates({ count }: { count?: number }) {
-  const router = useRouter();
-  const end = useRef<HTMLSpanElement>(null);
-  useEffect(() => {
-    function refresh() {
-      if (!document.hidden) router.refresh();
-    }
-    const timer = setInterval(refresh, 3000);
-    document.addEventListener("visibilitychange", refresh);
-    return () => {
-      clearInterval(timer);
-      document.removeEventListener("visibilitychange", refresh);
-    };
-  }, [router]);
+export type Message = { id: number; text: string; senderId: number; createdAt: string };
+type Props = { initial: Message[]; userId: number; listingId: number; buyerId: number };
 
+export function LiveUpdates() {
+  const router = useRouter();
   useEffect(() => {
-    const history = end.current?.parentElement;
-    if (history) history.scrollTop = history.scrollHeight;
-  }, [count]);
-  return count === undefined ? null : <span ref={end} />;
+    const timer = setInterval(() => {
+      if (!document.hidden) router.refresh();
+    }, 3000);
+    return () => clearInterval(timer);
+  }, [router]);
+  return null;
 }
 
-export function Composer({ listingId, buyerId }: { listingId: number; buyerId: number }) {
-  const router = useRouter();
+export function Conversation({ initial, userId, listingId, buyerId }: Props) {
+  const [messages, setMessages] = useState(initial);
   const [text, setText] = useState("");
   const [pending, setPending] = useState(false);
   const [error, setError] = useState(false);
+  const [offline, setOffline] = useState(false);
+  const history = useRef<HTMLDivElement>(null);
+  const atBottom = useRef(true);
+  const lastId = messages.at(-1)?.id ?? 0;
+
+  async function refresh() {
+    const rows: Message[] | "login" | null = await readMessages(listingId, buyerId, lastId).catch(() => null);
+    if (rows === "login") {
+      window.location.replace(`/login?listing=${listingId}&buyer=${buyerId}`);
+      return;
+    }
+    setOffline(!rows);
+    if (rows?.length) {
+      setMessages(old => old.concat(rows.filter(row => row.id > (old.at(-1)?.id ?? 0))));
+    }
+  }
+
+  useEffect(() => {
+    const timer = setInterval(() => {
+      if (!document.hidden) refresh();
+    }, 3000);
+    return () => clearInterval(timer);
+  }, [lastId, listingId, buyerId]);
+
+  useEffect(() => {
+    const box = history.current;
+    if (box && atBottom.current) box.scrollTop = box.scrollHeight;
+  }, [lastId]);
 
   async function submit() {
     if (pending || !text.trim()) return;
     setPending(true);
-    setError(false);
     const ok = await send(listingId, buyerId, text).catch(() => false);
+    setError(!ok);
     if (ok) {
       setText("");
-      router.refresh();
-    } else setError(true);
+      atBottom.current = true;
+      await refresh();
+    }
     setPending(false);
   }
 
   return (
     <>
-      <form className={styles.compose} onSubmit={event => { event.preventDefault(); submit(); }}>
+      <div className={styles.history} role="log" aria-label="Переписка" ref={history}
+        onScroll={event => {
+          const box = event.currentTarget;
+          atBottom.current = box.scrollHeight - box.clientHeight - box.scrollTop < 48;
+        }}>
+        {!messages.length && <p>Задайте продавцу вопрос об объявлении.</p>}
+        {messages.map(msg => (
+          <div key={msg.id} className={msg.senderId === userId ? styles.mine : styles.theirs}>
+            {msg.text}
+            <time dateTime={msg.createdAt}>{new Date(msg.createdAt).toLocaleString("ru-RU", {
+              day: "numeric", month: "numeric", hour: "2-digit", minute: "2-digit", timeZone: "Europe/Moscow",
+            })}</time>
+          </div>
+        ))}
+      </div>
+      {offline && <p role="status">Нет связи. Пробуем подключиться…</p>}
+      <form method="post" className={styles.compose} onSubmit={event => { event.preventDefault(); submit(); }}>
         <input aria-label="Сообщение" placeholder="Напишите сообщение…" maxLength={2000}
           value={text} readOnly={pending} onChange={event => setText(event.target.value)} />
         <button className="primary" aria-label="Отправить" disabled={pending || !text.trim()}><Send size={20} /></button>

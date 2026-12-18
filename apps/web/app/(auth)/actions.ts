@@ -4,7 +4,7 @@ import { cookies, headers } from "next/headers";
 import { redirect } from "next/navigation";
 import { apiBase, authHeaders, cookieName } from "../../lib/session";
 
-export async function signIn(mode: "login" | "register", form: FormData) {
+export async function signIn(mode: "login" | "register", _error: string, form: FormData): Promise<string> {
   const register = mode === "register";
   const data = {
     email: form.get("email"),
@@ -35,7 +35,11 @@ export async function signIn(mode: "login" | "register", form: FormData) {
     expires: new Date(result.expiresAt),
   });
   const listing = form.get("listing");
-  if (typeof listing === "string" && /^[1-9]\d*$/.test(listing)) redirect("/chats?listing=" + listing);
+  const buyer = form.get("buyer");
+  if (typeof listing === "string" && /^[1-9]\d*$/.test(listing)) {
+    const suffix = typeof buyer === "string" && /^[1-9]\d*$/.test(buyer) ? "&buyer=" + buyer : "";
+    redirect("/chats?listing=" + listing + suffix);
+  }
   redirect(result.user.role === "ADMIN" ? "/backoffice" : "/listings");
 }
 

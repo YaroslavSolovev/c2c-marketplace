@@ -42,10 +42,11 @@ chats.use(thread, async (req, res, next) => {
   next();
 });
 
-chats.get(thread, async (_req, res) => {
+chats.get(thread, async (req, res) => {
+  const after = req.query.after === undefined ? 0 : number.parse(req.query.after);
   const chat = await db.chat.findUnique({
     where: { listingId_buyerId: res.locals.key },
-    select: { buyer: person, messages: { orderBy: { id: "asc" } } },
+    select: { buyer: person, messages: { where: { id: { gt: after } }, orderBy: { id: "asc" } } },
   });
   res.json({ listing: res.locals.listing, buyer: chat?.buyer, messages: chat?.messages ?? [] });
 });

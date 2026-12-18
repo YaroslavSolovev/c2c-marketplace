@@ -62,7 +62,7 @@ export default function RecordForm({ personal = false, section, item, categories
   }
 
   return (
-    <form className={styles.form} onSubmit={submit}>
+    <form method="post" className={styles.form} onSubmit={submit}>
       <h2>{item ? "Редактирование" : personal ? "Новое объявление" : "Новая запись"}</h2>
       {section === "listings" ? (
         <>

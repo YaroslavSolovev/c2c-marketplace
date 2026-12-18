@@ -1,4 +1,4 @@
-import { currentUser } from "../lib/session";
+import { readSession } from "../lib/session";
 import { logout } from "./(auth)/actions";
 import Link from "next/link";
 import { AccountProvider } from "./favorites/FavoriteButton";
@@ -10,7 +10,7 @@ import "./globals.css";
 export const metadata = { title: "c2c marketplace" };
 
 export default async function Layout({ children }: { children: ReactNode }) {
-  const user = await currentUser();
+  const user = await readSession() ?? null;
   return (
     <html lang="ru">
       <body>

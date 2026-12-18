@@ -211,6 +211,9 @@ it("keeps each buyer's chat private and lets the seller reply", async () => {
   await api.post(chat).set(seller.headers).send({ text: "Да" }).expect(201);
   await api.post(path + other.id).set(other.headers).send(question).expect(201);
   const history = await api.get(chat).set(buyer.headers).expect(200);
+  const next = await api.get(chat + "?after=" + history.body.messages[0].id).set(seller.headers).expect(200);
+  expect(next.body.messages).toEqual([history.body.messages[1]]);
+  await api.get(chat + "?after=abc").set(buyer.headers).expect(400);
   expect(history.body.messages).toMatchObject([
     { senderId: buyer.id, ...question }, { senderId: seller.id, text: "Да" },
   ]);
