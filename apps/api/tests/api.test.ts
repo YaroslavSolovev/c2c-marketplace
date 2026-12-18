@@ -185,6 +185,16 @@ it("isolates personal listings and favorites between accounts", async () => {
   await api.get(favorites).set(buyer).expect(200, [changed.body]);
   await api.delete(link).set(buyer).expect(204);
   await api.get(favorites).set(buyer).expect(200, []);
+
+  await api.delete(url).expect(401);
+  await api.delete(url).set(buyer).send({ ownerId: changed.body.ownerId }).expect(404);
+  await api.get(path + "/" + body.id).expect(200);
+  await api.put(link).set(buyer).expect(204);
+  await api.delete(url).set(seller).expect(204);
+  await api.delete(url).set(seller).expect(404);
+  await api.get(path + "/" + body.id).expect(404);
+  await api.get(mine).set(seller).expect(200, []);
+  await api.get(favorites).set(buyer).expect(200, []);
 });
 
 it("keeps each buyer's chat private and lets the seller reply", async () => {

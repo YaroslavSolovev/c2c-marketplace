@@ -5,7 +5,7 @@ import { Trash2 } from "lucide-react";
 import { deleteListing } from "./save";
 import styles from "./editor.module.css";
 
-export default function DeleteListing({ id, title }: { id: number; title: string }) {
+export default function DeleteListing({ id, title, personal = false }: { id: number; title: string; personal?: boolean }) {
   const [pending, setPending] = useState(false);
   const [error, setError] = useState("");
 
@@ -14,7 +14,7 @@ export default function DeleteListing({ id, title }: { id: number; title: string
     setPending(true);
     setError("");
     try {
-      const message = await deleteListing(id);
+      const message = await deleteListing(id, personal);
       if (message) setError(message);
     } catch {
       setError("Не удалось проверить результат. Обновите страницу.");

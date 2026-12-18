@@ -141,13 +141,21 @@ resources.post("/me/listings", async (req, res) => {
 const listingId = z.string().regex(/^[1-9]\d*$/).transform(Number).pipe(id);
 
 // Сохраняем историю переписки по снятому объявлению.
-resources.delete("/listings/:id", requireAdmin, async (req, res) => {
-  const id = listingId.parse(req.params.id);
+async function removeListing(id: number, ownerId?: number) {
   await db.listing.update({
-    where: { id, deletedAt: null },
+    where: { id, ownerId, deletedAt: null },
     data: { deletedAt: new Date() },
     select: { id: true },
   });
+}
+
+resources.delete("/listings/:id", requireAdmin, async (req, res) => {
+  await removeListing(listingId.parse(req.params.id));
+  res.sendStatus(204);
+});
+
+resources.delete("/me/listings/:id", async (req, res) => {
+  await removeListing(listingId.parse(req.params.id), res.locals.user.id);
   res.sendStatus(204);
 });
 

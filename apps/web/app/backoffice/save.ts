@@ -1,5 +1,6 @@
 "use server";
 
+import { redirect } from "next/navigation";
 import { revalidatePath } from "next/cache";
 import { authHeaders } from "../../lib/session";
 
@@ -55,17 +56,20 @@ export async function saveRecord(section: string, id: number | undefined, form: 
   return "Ошибка сервера. Попробуйте сохранить ещё раз.";
 }
 
-export async function deleteListing(id: number) {
+export async function deleteListing(id: number, personal: boolean) {
   if (!Number.isSafeInteger(id) || id < 1) return "Некорректный номер объявления.";
   const base = process.env.API_BASE_URL ?? "http://127.0.0.1:4000";
-  const response = await fetch(`${base}/api/listings/${id}`, {
+  const section = personal ? "me/listings" : "listings";
+  const response = await fetch(`${base}/api/${section}/${id}`, {
     method: "DELETE",
     headers: await authHeaders(),
     signal: AbortSignal.timeout(8000),
   });
 
-  if (response.status === 401 || response.status === 403) return "Войдите как администратор.";
+  if (response.status === 401) return "Войдите в аккаунт повторно.";
+  if (response.status === 403) return "Войдите как администратор.";
   if (!response.ok && response.status !== 404) return "Не удалось удалить объявление.";
   revalidatePath("/", "layout");
+  if (personal) redirect("/profile");
   return null;
 }

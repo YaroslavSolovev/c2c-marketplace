@@ -212,6 +212,7 @@ dialog::backdrop { background: #10193570; }
 .profileHeading .primary { padding: 0 18px; font-size: 15px; }
 .personalForm { max-width: 760px; margin: auto; }
 .personalForm form { margin-top: 20px; }
+.personalActions { display: flex; align-items: center; flex-wrap: wrap; column-gap: 16px; }
 .editMine { display: inline-block; font-size: 15px; padding: 12px 0; }
 .saved { color: #167043; margin-bottom: 16px; }
 @media (max-width: 1180px) {

@@ -2,6 +2,7 @@ import Link from "next/link";
 import { notFound, redirect } from "next/navigation";
 import { authHeaders, currentUser } from "../../lib/session";
 import { getData, type Listing, type City, type Category } from "../../lib/api";
+import DeleteListing from "../backoffice/DeleteListing";
 import RecordForm from "../backoffice/RecordForm";
 import ListingCard from "../ListingCard";
 import { ApiError } from "../states";
@@ -52,7 +53,10 @@ export default async function Profile({ searchParams }: Props) {
         {items.map(item => (
           <div key={item.id}>
             <ListingCard item={item} />
-            <Link className="editMine" href={`/profile?edit=${item.id}`}>Редактировать</Link>
+            <div className="personalActions">
+              <Link className="editMine" href={`/profile?edit=${item.id}`}>Редактировать</Link>
+              <DeleteListing personal id={item.id} title={item.title} />
+            </div>
           </div>
         ))}
       </div>
