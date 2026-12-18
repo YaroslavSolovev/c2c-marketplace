@@ -18,9 +18,9 @@ export default async function Backoffice() {
         <section aria-label="Статистика каталога">
           <div className="results"><h2>Записи на сайте</h2></div>
           <div className="directory">
-            <Link href="/listings">Объявления · {stats.listings}</Link>
-            <Link href="/categories">Категории · {stats.categories}</Link>
-            <Link href="/cities">Города · {stats.cities}</Link>
+            <Link href="/backoffice/listings">Объявления · {stats.listings}</Link>
+            <Link href="/backoffice/categories">Категории · {stats.categories}</Link>
+            <Link href="/backoffice/cities">Города · {stats.cities}</Link>
           </div>
         </section>
       ) : (
